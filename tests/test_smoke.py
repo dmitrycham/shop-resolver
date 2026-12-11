@@ -21,8 +21,8 @@ APP_PACKAGES = [
 REQUIRED_SCAFFOLD_FILES = [
     "pyproject.toml",
     ".python-version",
+    "uv.lock",
     ".env.example",
-    "AGENTS.md",
     ".gitignore",
     "scripts/.gitkeep",
     "data/knowledge_base/.gitkeep",
@@ -46,6 +46,7 @@ FORBIDDEN_SECRET_PREFIXES = ("sk-", "pk-lf-", "sk-lf-", "AIza")
 REQUIRED_GITIGNORE_ENTRIES = {
     ".agents/",
     ".pipeline/",
+    "AGENTS.md",
     ".venv/",
     "__pycache__/",
     "*.py[cod]",
@@ -118,19 +119,3 @@ def test_python_version_within_supported_range() -> None:
     major, minor = parts[0], parts[1]
     assert (major, minor) >= (3, 12)
     assert (major, minor) < (3, 14)
-
-
-def test_agents_md_contains_core_guidelines() -> None:
-    content = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    for expected in (
-        "api/",
-        "services/",
-        "repositories/",
-        "app.core.config.settings",
-        "uv run ruff check .",
-        "uv run ruff format --check .",
-        "uv run mypy app",
-        "uv run pytest",
-        "alembic upgrade head",
-    ):
-        assert expected in content, f"AGENTS.md missing expected guideline reference: {expected}"
