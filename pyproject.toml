@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "AI concierge and customer support backend for an electronics e-commerce store"
 requires-python = ">=3.12,<3.14"
 dependencies = [
+    "alembic>=1.14",
     "fastapi",
+    "pgvector>=0.3",
     "psycopg[binary]>=3.2",
     "pydantic",
     "pydantic-settings",
@@ -29,6 +31,9 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-third-party = ["alembic"]
 
 [tool.mypy]
 python_version = "3.12"
