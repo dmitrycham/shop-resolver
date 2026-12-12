@@ -6,6 +6,9 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
     "alembic>=1.14",
     "fastapi",
+    "langchain-core>=1.9",
+    "langchain-google-genai>=4.6",
+    "langchain-openai>=1.8",
     "pgvector>=0.3",
     "psycopg[binary]>=3.2",
     "pydantic",
