@@ -49,11 +49,11 @@ def test_docker_compose_postgres_service_config() -> None:
     assert "healthcheck:" in postgres_block
     assert "pg_isready" in postgres_block
     assert re.search(
-        r'(?m)^\s*-\s*["\']?127\.0\.0\.1:\$\{POSTGRES_PORT:-5433\}:5432["\']?\s*$',
+        r'(?m)^\s*-\s*["\']?127\.0\.0\.1:\$\{POSTGRES_PORT:-5434\}:5432["\']?\s*$',
         postgres_block,
     )
     assert not re.search(
-        r'(?m)^\s*-\s*["\']?(?:0\.0\.0\.0:)?(?:\$\{POSTGRES_PORT:-5433\}|5432|5433):5432["\']?\s*$',
+        r'(?m)^\s*-\s*["\']?(?:0\.0\.0\.0:)?(?:\$\{POSTGRES_PORT:-5434\}|5432|5434):5432["\']?\s*$',
         postgres_block,
     )
     assert "postgres_data:/var/lib/postgresql/data" in postgres_block
