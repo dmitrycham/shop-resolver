@@ -13,6 +13,8 @@ COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev
 
 COPY app ./app
+COPY alembic.ini ./
+COPY alembic ./alembic
 
 RUN groupadd --system appuser \
     && useradd --system --gid appuser --create-home appuser \

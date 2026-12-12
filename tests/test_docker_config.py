@@ -94,6 +94,20 @@ def test_dockerfile_uses_supported_python_non_root_user_and_uvicorn() -> None:
     assert "app.main:app" in dockerfile_text
 
 
+def test_dockerfile_copies_alembic_files_before_non_root_user() -> None:
+    dockerfile_text = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+
+    alembic_ini_match = re.search(r"(?m)^COPY\s+alembic\.ini\s+", dockerfile_text)
+    alembic_dir_match = re.search(r"(?m)^COPY\s+alembic/?\s+", dockerfile_text)
+    user_match = re.search(r"(?m)^USER\s+(?!root\b)\S+", dockerfile_text)
+
+    assert alembic_ini_match is not None, "Dockerfile must copy alembic.ini"
+    assert alembic_dir_match is not None, "Dockerfile must copy alembic/ directory"
+    assert user_match is not None, "Dockerfile must switch to a non-root USER"
+    assert alembic_ini_match.start() < user_match.start()
+    assert alembic_dir_match.start() < user_match.start()
+
+
 def test_dockerignore_excludes_sensitive_and_dev_paths() -> None:
     entries = {
         line.strip()
