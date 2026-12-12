@@ -48,8 +48,14 @@ def test_docker_compose_postgres_service_config() -> None:
     assert "image: pgvector/pgvector:pg16" in postgres_block
     assert "healthcheck:" in postgres_block
     assert "pg_isready" in postgres_block
-    assert re.search(r'(?m)^\s*-\s*["\']?127\.0\.0\.1:5432:5432["\']?\s*$', postgres_block)
-    assert not re.search(r'(?m)^\s*-\s*["\']?(?:0\.0\.0\.0:)?5432:5432["\']?\s*$', postgres_block)
+    assert re.search(
+        r'(?m)^\s*-\s*["\']?127\.0\.0\.1:\$\{POSTGRES_PORT:-5433\}:5432["\']?\s*$',
+        postgres_block,
+    )
+    assert not re.search(
+        r'(?m)^\s*-\s*["\']?(?:0\.0\.0\.0:)?(?:\$\{POSTGRES_PORT:-5433\}|5432|5433):5432["\']?\s*$',
+        postgres_block,
+    )
     assert "postgres_data:/var/lib/postgresql/data" in postgres_block
     assert re.search(r"(?m)^volumes:\s*\n\s+postgres_data:", compose_text)
 

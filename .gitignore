@@ -1,6 +1,7 @@
 .agents/
 .pipeline/
 AGENTS.md
+docs/
 
 # Python & tooling
 .venv/
