@@ -24,8 +24,7 @@ REQUIRED_SCAFFOLD_FILES = [
     "uv.lock",
     ".env.example",
     ".gitignore",
-    "scripts/.gitkeep",
-    "data/knowledge_base/.gitkeep",
+    "scripts/ingest_knowledge.py",
 ]
 
 REQUIRED_ENV_KEYS = {

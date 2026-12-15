@@ -15,6 +15,8 @@ RUN uv sync --frozen --no-dev
 COPY app ./app
 COPY alembic.ini ./
 COPY alembic ./alembic
+COPY data/knowledge_base ./data/knowledge_base
+COPY scripts ./scripts
 
 RUN groupadd --system appuser \
     && useradd --system --gid appuser --create-home appuser \
