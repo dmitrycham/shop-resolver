@@ -1,3 +1,4 @@
+import json
 import re
 from pathlib import Path
 
@@ -83,29 +84,257 @@ def test_docker_compose_has_no_secret_like_prefixes() -> None:
         assert prefix not in compose_text
 
 
+def _extract_final_stage(dockerfile_text: str) -> str:
+    """Return the Dockerfile instructions belonging to the final runtime FROM stage."""
+    from_matches = list(re.finditer(r"(?im)^[ \t]*FROM\s+", dockerfile_text))
+    assert from_matches, "Dockerfile must define at least one FROM stage"
+    return dockerfile_text[from_matches[-1].start() :]
+
+
+def _get_effective_non_root_user_match(stage_text: str) -> re.Match[str]:
+    """Return the final USER directive in the runtime stage and assert it is non-root."""
+    user_matches = list(re.finditer(r"(?im)^[ \t]*USER\s+([^\s#]+)", stage_text))
+    assert user_matches, "Dockerfile runtime stage must set a non-root USER"
+
+    final_user_match = user_matches[-1]
+    user_spec = final_user_match.group(1).strip()
+    user_identity = user_spec.split(":", maxsplit=1)[0].strip()
+
+    assert user_identity.lower() != "root", (
+        f"Dockerfile effective runtime USER must not be root (found: {user_spec!r})"
+    )
+    assert not (user_identity.isdigit() and int(user_identity) == 0), (
+        f"Dockerfile effective runtime USER must not use UID 0 (found: {user_spec!r})"
+    )
+    return final_user_match
+
+
+def _normalize_copy_path(path_value: str, *, allow_trailing_slash: bool) -> str:
+    normalized = path_value.strip()
+    if normalized.startswith("./") and len(normalized) > 2:
+        normalized = normalized[2:]
+    if allow_trailing_slash:
+        normalized = normalized.rstrip("/")
+    return normalized
+
+
+def _parse_copy_operands(raw_args: str) -> tuple[list[str], str] | None:
+    """Parse Dockerfile COPY operands in either shell form or JSON-array exec form."""
+    remaining = raw_args.strip()
+    while remaining.startswith("--"):
+        parts = remaining.split(maxsplit=1)
+        if len(parts) < 2:
+            return None
+        remaining = parts[1].lstrip()
+
+    if remaining.startswith("["):
+        try:
+            parsed = json.loads(remaining)
+        except json.JSONDecodeError:
+            return None
+        if (
+            not isinstance(parsed, list)
+            or len(parsed) < 2
+            or not all(isinstance(item, str) and item.strip() for item in parsed)
+        ):
+            return None
+        return parsed[:-1], parsed[-1]
+
+    tokens = remaining.split()
+    if len(tokens) < 2:
+        return None
+    return tokens[:-1], tokens[-1]
+
+
+def _find_copy_instruction_offset(
+    stage_text: str,
+    *,
+    expected_source: str,
+    expected_dest: str | None = None,
+    allow_trailing_slash: bool = True,
+) -> int | None:
+    """Return the character offset of a COPY instruction matching source and optional dest."""
+    norm_expected_source = _normalize_copy_path(
+        expected_source,
+        allow_trailing_slash=allow_trailing_slash,
+    )
+    norm_expected_dest = (
+        _normalize_copy_path(expected_dest, allow_trailing_slash=allow_trailing_slash)
+        if expected_dest is not None
+        else None
+    )
+
+    for match in re.finditer(r"(?im)^[ \t]*COPY[ \t]+(.+?)[ \t]*$", stage_text):
+        parsed = _parse_copy_operands(match.group(1))
+        if parsed is None:
+            continue
+        sources, dest = parsed
+        norm_sources = [
+            _normalize_copy_path(src, allow_trailing_slash=allow_trailing_slash) for src in sources
+        ]
+        if norm_expected_source not in norm_sources:
+            continue
+        if norm_expected_dest is not None:
+            norm_dest = _normalize_copy_path(dest, allow_trailing_slash=allow_trailing_slash)
+            if norm_dest != norm_expected_dest:
+                continue
+        return match.start()
+
+    return None
+
+
 def test_dockerfile_uses_supported_python_non_root_user_and_uvicorn() -> None:
     dockerfile_text = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    runtime_stage = _extract_final_stage(dockerfile_text)
 
     assert "FROM python:3.13-slim" in dockerfile_text
     assert "uv sync --frozen --no-dev" in dockerfile_text
-    assert re.search(r"(?m)^USER\s+(?!root\b)\S+", dockerfile_text)
-    assert "EXPOSE 8000" in dockerfile_text
-    assert "uvicorn" in dockerfile_text
-    assert "app.main:app" in dockerfile_text
+    _get_effective_non_root_user_match(runtime_stage)
+    assert "EXPOSE 8000" in runtime_stage
+    assert "uvicorn" in runtime_stage
+    assert "app.main:app" in runtime_stage
 
 
 def test_dockerfile_copies_alembic_files_before_non_root_user() -> None:
     dockerfile_text = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    runtime_stage = _extract_final_stage(dockerfile_text)
 
-    alembic_ini_match = re.search(r"(?m)^COPY\s+alembic\.ini\s+", dockerfile_text)
-    alembic_dir_match = re.search(r"(?m)^COPY\s+alembic/?\s+", dockerfile_text)
-    user_match = re.search(r"(?m)^USER\s+(?!root\b)\S+", dockerfile_text)
+    alembic_ini_offset = _find_copy_instruction_offset(
+        runtime_stage,
+        expected_source="alembic.ini",
+        allow_trailing_slash=False,
+    )
+    alembic_dir_offset = _find_copy_instruction_offset(
+        runtime_stage,
+        expected_source="alembic",
+    )
+    user_match = _get_effective_non_root_user_match(runtime_stage)
 
-    assert alembic_ini_match is not None, "Dockerfile must copy alembic.ini"
-    assert alembic_dir_match is not None, "Dockerfile must copy alembic/ directory"
-    assert user_match is not None, "Dockerfile must switch to a non-root USER"
-    assert alembic_ini_match.start() < user_match.start()
-    assert alembic_dir_match.start() < user_match.start()
+    assert alembic_ini_offset is not None, "Dockerfile must copy alembic.ini"
+    assert alembic_dir_offset is not None, "Dockerfile must copy alembic/ directory"
+    assert alembic_ini_offset < user_match.start()
+    assert alembic_dir_offset < user_match.start()
+
+
+def test_dockerfile_copies_knowledge_base_and_scripts_before_non_root_user() -> None:
+    dockerfile_text = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    runtime_stage = _extract_final_stage(dockerfile_text)
+
+    kb_offset = _find_copy_instruction_offset(
+        runtime_stage,
+        expected_source="data/knowledge_base",
+        expected_dest="./data/knowledge_base",
+    )
+    scripts_offset = _find_copy_instruction_offset(
+        runtime_stage,
+        expected_source="scripts",
+        expected_dest="./scripts",
+    )
+    user_match = _get_effective_non_root_user_match(runtime_stage)
+
+    assert kb_offset is not None, "Dockerfile must copy data/knowledge_base"
+    assert scripts_offset is not None, "Dockerfile must copy scripts/"
+    assert kb_offset < user_match.start()
+    assert scripts_offset < user_match.start()
+
+
+@pytest.mark.parametrize(
+    "bad_dockerfile",
+    [
+        "FROM python:3.13-slim\nUSER 0:0\n",
+        "FROM python:3.13-slim\nUSER 0\n",
+        "FROM python:3.13-slim\nUSER root\n",
+        "FROM python:3.13-slim\nUSER appuser\nUSER root\n",
+        "FROM python:3.13-slim\nUSER appuser\nUSER 0:0\n",
+        "FROM python:3.13-slim\nUSER appuser\n  USER 0:0\n",
+        "FROM python:3.13-slim\nUSER appuser\n\tUSER root\n",
+        'FROM python:3.13-slim\nUSER appuser\nFROM python:3.13-slim\nCMD ["true"]\n',
+        'FROM python:3.13-slim\nUSER appuser\n  FROM python:3.13-slim\nCMD ["true"]\n',
+        'FROM python:3.13-slim\nUSER appuser\n\tFROM python:3.13-slim\nCMD ["true"]\n',
+    ],
+)
+def test_effective_non_root_user_check_rejects_root_uid_zero_and_reverted_user(
+    bad_dockerfile: str,
+) -> None:
+    runtime_stage = _extract_final_stage(bad_dockerfile)
+    with pytest.raises(AssertionError):
+        _get_effective_non_root_user_match(runtime_stage)
+
+
+@pytest.mark.parametrize(
+    "valid_dockerfile",
+    [
+        (
+            "FROM python:3.13-slim\n"
+            "COPY alembic.ini ./\n"
+            "COPY alembic ./alembic\n"
+            "COPY data/knowledge_base ./data/knowledge_base\n"
+            "COPY scripts ./scripts\n"
+            "USER appuser\n"
+        ),
+        (
+            "  FROM python:3.13-slim\n"
+            '  COPY ["alembic.ini", "./"]\n'
+            '  COPY ["alembic/", "./alembic/"]\n'
+            '  COPY ["data/knowledge_base", "./data/knowledge_base"]\n'
+            '  COPY --chown=appuser:appuser ["scripts", "./scripts"]\n'
+            "  USER appuser\n"
+        ),
+    ],
+)
+def test_dockerfile_copy_and_user_helpers_accept_shell_and_json_array_forms(
+    valid_dockerfile: str,
+) -> None:
+    runtime_stage = _extract_final_stage(valid_dockerfile)
+    user_match = _get_effective_non_root_user_match(runtime_stage)
+
+    alembic_ini = _find_copy_instruction_offset(
+        runtime_stage,
+        expected_source="alembic.ini",
+        allow_trailing_slash=False,
+    )
+    alembic_dir = _find_copy_instruction_offset(runtime_stage, expected_source="alembic")
+    kb = _find_copy_instruction_offset(
+        runtime_stage,
+        expected_source="data/knowledge_base",
+        expected_dest="./data/knowledge_base",
+    )
+    scripts = _find_copy_instruction_offset(
+        runtime_stage,
+        expected_source="scripts",
+        expected_dest="./scripts",
+    )
+
+    assert alembic_ini is not None and alembic_ini < user_match.start()
+    assert alembic_dir is not None and alembic_dir < user_match.start()
+    assert kb is not None and kb < user_match.start()
+    assert scripts is not None and scripts < user_match.start()
+
+
+def test_dockerfile_copy_helper_rejects_mismatched_dest_and_malformed_json() -> None:
+    stage = (
+        "FROM python:3.13-slim\n"
+        'COPY ["data/knowledge_base", "./wrong_dir"]\n'
+        'COPY ["scripts", "./scripts"\n'
+        "COPY data/knowledge_base\n"
+        "USER appuser\n"
+    )
+    assert (
+        _find_copy_instruction_offset(
+            stage,
+            expected_source="data/knowledge_base",
+            expected_dest="./data/knowledge_base",
+        )
+        is None
+    )
+    assert (
+        _find_copy_instruction_offset(
+            stage,
+            expected_source="scripts",
+            expected_dest="./scripts",
+        )
+        is None
+    )
 
 
 def test_dockerignore_excludes_sensitive_and_dev_paths() -> None:
