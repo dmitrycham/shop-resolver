@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.ai.checkpointer import close_checkpointer, initialize_checkpointer
+from app.api.v1.chat import router as chat_router
 from app.api.v1.health import router as health_router
 from app.api.v1.tickets import router as tickets_router
 from app.db.session import dispose_engine
@@ -11,10 +13,14 @@ from app.db.session import dispose_engine
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Manage application startup and shutdown lifecycle."""
+    initialize_checkpointer()
     try:
         yield
     finally:
-        dispose_engine()
+        try:
+            close_checkpointer()
+        finally:
+            dispose_engine()
 
 
 def create_app() -> FastAPI:
@@ -26,6 +32,7 @@ def create_app() -> FastAPI:
     )
     application.include_router(health_router)
     application.include_router(tickets_router)
+    application.include_router(chat_router)
     return application
 
 
