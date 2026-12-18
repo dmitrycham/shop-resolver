@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol, TypedDict, cast
@@ -23,6 +24,13 @@ from langgraph.prebuilt import ToolNode, tools_condition
 from pydantic import BaseModel
 
 from app.ai.llm import get_chat_model, get_fallback_chat_model
+from app.ai.middleware import (
+    SummarizationConfig,
+    normalize_summarized_count,
+    should_summarize_messages,
+    summarize_conversation_turn,
+    with_model_fallback,
+)
 from app.ai.prompts import (
     AGENT_SYNTHESIS_FALLBACK_RESPONSE,
     OUT_OF_SCOPE_FALLBACK_RESPONSE,
@@ -63,12 +71,15 @@ MAX_ROUTER_HISTORY_MESSAGES = 6
 MAX_ROUTER_HISTORY_CHARS_PER_MESSAGE = 400
 
 _TICKET_CODE_RE = re.compile(r"\bTCK-[A-Z0-9-]+\b", re.IGNORECASE)
+logger = logging.getLogger(__name__)
 
 
 class AgentState(TypedDict, total=False):
     """Typed LangGraph state persisted per conversation thread."""
 
     messages: Annotated[list[AnyMessage], add_messages]
+    summary: str
+    summarized_message_count: int
     customer_id: str
     thread_id: str
     intent: str
@@ -480,12 +491,16 @@ def _build_router_runnable(
     primary_router: Runnable[LanguageModelInput, IntentType] = (
         primary.with_structured_output(IntentClassification) | parser
     )
-    if fallback is not None:
-        fallback_router: Runnable[LanguageModelInput, IntentType] = (
-            fallback.with_structured_output(IntentClassification) | parser
-        )
-        return primary_router.with_fallbacks([fallback_router])
-    return primary_router
+    fallback_router: Runnable[LanguageModelInput, IntentType] | None = (
+        fallback.with_structured_output(IntentClassification) | parser
+        if fallback is not None
+        else None
+    )
+    return with_model_fallback(
+        primary_router,
+        fallback_router,
+        operation="intent_router",
+    )
 
 
 def _build_agent_runnable(
@@ -494,19 +509,36 @@ def _build_agent_runnable(
     tools: Sequence[Any],
 ) -> Runnable[LanguageModelInput, BaseMessage]:
     primary_agent: Runnable[LanguageModelInput, BaseMessage] = primary.bind_tools(tools)
-    if fallback is not None:
-        return primary_agent.with_fallbacks([fallback.bind_tools(tools)])
-    return primary_agent
+    fallback_agent: Runnable[LanguageModelInput, BaseMessage] | None = (
+        fallback.bind_tools(tools) if fallback is not None else None
+    )
+    return with_model_fallback(
+        primary_agent,
+        fallback_agent,
+        operation="support_agent",
+    )
 
 
 def _build_synthesis_runnable(
     primary: BaseChatModel,
     fallback: BaseChatModel | None,
 ) -> Runnable[LanguageModelInput, BaseMessage]:
-    primary_synth: Runnable[LanguageModelInput, BaseMessage] = primary
-    if fallback is not None:
-        return primary_synth.with_fallbacks([fallback])
-    return primary_synth
+    return with_model_fallback(
+        primary,
+        fallback,
+        operation="agent_synthesis",
+    )
+
+
+def _build_summarizer_runnable(
+    primary: BaseChatModel,
+    fallback: BaseChatModel | None,
+) -> Runnable[LanguageModelInput, BaseMessage]:
+    return with_model_fallback(
+        primary,
+        fallback,
+        operation="conversation_summarization",
+    )
 
 
 def build_chat_graph(
@@ -520,6 +552,8 @@ def build_chat_graph(
     fallback_chat_model: BaseChatModel | None = None,
     intent_classifier: Runnable[LanguageModelInput, Any] | None = None,
     agent_model: Runnable[LanguageModelInput, BaseMessage] | None = None,
+    summarizer_model: Runnable[LanguageModelInput, BaseMessage] | None = None,
+    summarization_config: SummarizationConfig | None = None,
     max_tool_iterations: int = MAX_AGENT_TOOL_ITERATIONS,
     max_context_messages: int = MAX_AGENT_CONTEXT_MESSAGES,
     max_context_chars: int = MAX_AGENT_CONTEXT_CHARS,
@@ -531,6 +565,12 @@ def build_chat_graph(
         raise ValueError("max_context_messages must be a positive integer.")
     if isinstance(max_context_chars, bool) or max_context_chars < 1:
         raise ValueError("max_context_chars must be a positive integer.")
+
+    resolved_summary_config = (
+        summarization_config
+        if summarization_config is not None
+        else SummarizationConfig.from_settings()
+    )
 
     from app.ai.tools import build_agent_tools
 
@@ -547,6 +587,13 @@ def build_chat_graph(
     synthesis_runnable: Runnable[LanguageModelInput, BaseMessage] | None = (
         agent_model if agent_model is not None and chat_model is None else None
     )
+    summarizer_runnable: Runnable[LanguageModelInput, BaseMessage] | None = summarizer_model
+    use_default_summarizer = (
+        summarizer_model is None
+        and chat_model is None
+        and intent_classifier is None
+        and agent_model is None
+    )
 
     if chat_model is not None:
         cached_models = (chat_model, fallback_chat_model)
@@ -556,6 +603,8 @@ def build_chat_graph(
             agent_runnable = _build_agent_runnable(chat_model, fallback_chat_model, tools)
         if synthesis_runnable is None:
             synthesis_runnable = _build_synthesis_runnable(chat_model, fallback_chat_model)
+        if summarizer_runnable is None:
+            summarizer_runnable = _build_summarizer_runnable(chat_model, fallback_chat_model)
 
     def _resolve_default_models() -> tuple[BaseChatModel, BaseChatModel | None]:
         nonlocal cached_models
@@ -590,6 +639,51 @@ def build_chat_graph(
             synthesis_runnable = _build_synthesis_runnable(primary, fallback)
         return synthesis_runnable
 
+    def _get_summarizer_runnable() -> Runnable[LanguageModelInput, BaseMessage] | None:
+        nonlocal summarizer_runnable
+        if summarizer_runnable is None and use_default_summarizer:
+            primary, fallback = _resolve_default_models()
+            summarizer_runnable = _build_summarizer_runnable(primary, fallback)
+        return summarizer_runnable
+
+    def summarize_conversation(state: AgentState, config: RunnableConfig) -> AgentState:
+        messages = state.get("messages", [])
+        raw_summary = state.get("summary")
+        existing_summary = raw_summary.strip() if isinstance(raw_summary, str) else ""
+        summarized_count = normalize_summarized_count(
+            state.get("summarized_message_count", 0),
+            upper_bound=len(messages),
+        )
+        if not should_summarize_messages(
+            messages,
+            summarized_message_count=summarized_count,
+            config=resolved_summary_config,
+        ):
+            return {}
+
+        try:
+            active_summarizer = _get_summarizer_runnable()
+            if active_summarizer is None:
+                return {}
+            new_summary, new_count = summarize_conversation_turn(
+                messages=messages,
+                existing_summary=existing_summary,
+                summarized_message_count=summarized_count,
+                summarizer=active_summarizer,
+                config=resolved_summary_config,
+                runnable_config=config,
+            )
+        except Exception as exc:
+            logger.warning("Conversation summarization skipped (%s)", type(exc).__name__)
+            return {}
+
+        if new_count > summarized_count or new_summary != existing_summary:
+            return {
+                "summary": new_summary,
+                "summarized_message_count": new_count,
+            }
+        return {}
+
     def classify_intent(state: AgentState, config: RunnableConfig) -> AgentState:
         messages = state.get("messages", [])
         last_human_idx = _find_latest_human_index(messages)
@@ -597,10 +691,17 @@ def build_chat_graph(
         if not question:
             raise ValueError("Latest HumanMessage must not be blank.")
 
-        recent_history = _format_recent_history(messages[:last_human_idx])
+        raw_summary = state.get("summary")
+        summary = raw_summary.strip() if isinstance(raw_summary, str) else ""
+        summarized_count = normalize_summarized_count(
+            state.get("summarized_message_count", 0),
+            upper_bound=last_human_idx,
+        )
+        recent_history = _format_recent_history(messages[summarized_count:last_human_idx])
         router_messages = build_intent_router_messages(
             latest_question=question,
             recent_history=recent_history,
+            conversation_summary=summary,
         )
         raw_result = _get_router_runnable().invoke(router_messages, config=config)
         resolved_intent = _parse_intent_classification(raw_result)
@@ -657,12 +758,21 @@ def build_chat_graph(
             for msg in messages[last_human_idx + 1 :]
             if isinstance(msg, AIMessage) and bool(msg.tool_calls)
         )
+        raw_summary = state.get("summary")
+        summary = raw_summary.strip() if isinstance(raw_summary, str) else ""
+        summarized_count = normalize_summarized_count(
+            state.get("summarized_message_count", 0),
+            upper_bound=last_human_idx,
+        )
         conversation = _trim_agent_conversation(
-            messages,
+            messages[summarized_count:],
             max_messages=max_context_messages,
             max_chars=max_context_chars,
         )
-        system_prompt = build_support_agent_system_prompt(intent=state.get("intent"))
+        system_prompt = build_support_agent_system_prompt(
+            intent=state.get("intent"),
+            conversation_summary=summary,
+        )
 
         if tool_rounds < max_tool_iterations:
             system_msg = SystemMessage(content=system_prompt)
@@ -860,6 +970,7 @@ def build_chat_graph(
         return update
 
     builder = StateGraph(AgentState)
+    builder.add_node("summarize_conversation", summarize_conversation)
     builder.add_node("classify_intent", classify_intent)
     builder.add_node("rag_answer", rag_answer)
     builder.add_node("support_agent", support_agent)
@@ -867,7 +978,8 @@ def build_chat_graph(
     builder.add_node("fallback_response", fallback_response)
     builder.add_node("format_response", format_response)
 
-    builder.add_edge(START, "classify_intent")
+    builder.add_edge(START, "summarize_conversation")
+    builder.add_edge("summarize_conversation", "classify_intent")
     builder.add_conditional_edges(
         "classify_intent",
         route_by_intent,

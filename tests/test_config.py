@@ -26,6 +26,9 @@ CONFIG_ENV_KEYS = (
     "LLM_FALLBACK_ENABLED",
     "EMBEDDING_DIM",
     "SIMILARITY_THRESHOLD",
+    "SUMMARY_TRIGGER_MESSAGES",
+    "SUMMARY_TRIGGER_TOKENS",
+    "SUMMARY_KEEP_MESSAGES",
     "LANGFUSE_PUBLIC_KEY",
     "LANGFUSE_SECRET_KEY",
     "LANGFUSE_HOST",
@@ -57,6 +60,9 @@ def test_settings_defaults_without_env_file(monkeypatch: pytest.MonkeyPatch) -> 
     assert cfg.llm_fallback_enabled is True
     assert cfg.embedding_dim == 1536
     assert cfg.similarity_threshold == 0.75
+    assert cfg.summary_trigger_messages == 12
+    assert cfg.summary_trigger_tokens == 3000
+    assert cfg.summary_keep_messages == 6
     assert cfg.langfuse_public_key is None
     assert cfg.langfuse_secret_key is None
     assert cfg.langfuse_host is None
@@ -79,6 +85,9 @@ def test_settings_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LLM_FALLBACK_ENABLED", "false")
     monkeypatch.setenv("EMBEDDING_DIM", "768")
     monkeypatch.setenv("SIMILARITY_THRESHOLD", "0.85")
+    monkeypatch.setenv("SUMMARY_TRIGGER_MESSAGES", "20")
+    monkeypatch.setenv("SUMMARY_TRIGGER_TOKENS", "4500")
+    monkeypatch.setenv("SUMMARY_KEEP_MESSAGES", "8")
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "test-lf-public")
     monkeypatch.setenv("LANGFUSE_SECRET_KEY", "test-lf-secret")
     monkeypatch.setenv("LANGFUSE_HOST", "https://langfuse.example.com")
@@ -100,6 +109,9 @@ def test_settings_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     assert cfg.llm_fallback_enabled is False
     assert cfg.embedding_dim == 768
     assert cfg.similarity_threshold == 0.85
+    assert cfg.summary_trigger_messages == 20
+    assert cfg.summary_trigger_tokens == 4500
+    assert cfg.summary_keep_messages == 8
     assert cfg.langfuse_public_key == "test-lf-public"
     assert cfg.langfuse_secret_key == "test-lf-secret"
     assert cfg.langfuse_host == "https://langfuse.example.com"
@@ -518,6 +530,9 @@ def test_settings_loads_env_example_cleanly(monkeypatch: pytest.MonkeyPatch) -> 
     assert cfg.llm_temperature is None
     assert cfg.llm_fallback_enabled is True
     assert cfg.embedding_dim == 1536
+    assert cfg.summary_trigger_messages == 12
+    assert cfg.summary_trigger_tokens == 3000
+    assert cfg.summary_keep_messages == 6
 
 
 @pytest.mark.parametrize(
