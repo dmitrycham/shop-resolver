@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     llm_fallback_enabled: bool = True
     embedding_dim: int = Field(default=1536, gt=0)
     similarity_threshold: float = Field(default=0.75, ge=0.0, le=1.0)
+    summary_trigger_messages: int = Field(default=12, ge=2)
+    summary_trigger_tokens: int = Field(default=3000, ge=200)
+    summary_keep_messages: int = Field(default=6, ge=2)
     langfuse_public_key: str | None = None
     langfuse_secret_key: str | None = Field(default=None, repr=False)
     langfuse_host: str | None = None
@@ -125,6 +128,12 @@ class Settings(BaseSettings):
                 "OPENAI_BASE_URL must use https:// when OPENAI_API_KEY is configured; "
                 "leave OPENAI_API_KEY unset for unauthenticated local http:// servers"
             )
+        return self
+
+    @model_validator(mode="after")
+    def _validate_summary_thresholds(self) -> Self:
+        if self.summary_keep_messages >= self.summary_trigger_messages:
+            raise ValueError("SUMMARY_KEEP_MESSAGES must be smaller than SUMMARY_TRIGGER_MESSAGES")
         return self
 
 
