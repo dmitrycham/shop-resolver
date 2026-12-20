@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.checkpointer import get_checkpointer
 from app.ai.graph import build_chat_graph
+from app.ai.observability import build_langfuse_runnable_config
 from app.db.session import SessionLocal
 from app.repositories.health import HealthRepository
 from app.repositories.knowledge import KnowledgeRepository
@@ -79,4 +80,5 @@ def get_chat_service() -> ChatService:
             checkpointer=get_checkpointer(),
         ),
         checkpointer_factory=get_checkpointer,
+        trace_config_factory=build_langfuse_runnable_config,
     )
