@@ -10,6 +10,7 @@ dependencies = [
     "langchain-google-genai>=4.6",
     "langchain-openai>=1.8",
     "langchain-text-splitters>=1.0",
+    "langfuse>=3.0",
     "langgraph>=1.0",
     "langgraph-checkpoint-postgres>=3.0",
     "pgvector>=0.3",
@@ -47,6 +48,10 @@ known-third-party = ["alembic"]
 python_version = "3.12"
 strict = true
 mypy_path = "."
+
+[[tool.mypy.overrides]]
+module = ["langfuse", "langfuse.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

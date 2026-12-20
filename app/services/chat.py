@@ -49,6 +49,7 @@ __all__ = [
     "ConversationHistoryService",
     "ConversationStorageError",
     "ThreadOwnershipError",
+    "TraceConfigFactory",
     "extract_conversation_messages",
     "validate_chat_thread_id",
     "validate_customer_id",
@@ -97,6 +98,12 @@ class ChatGraphProtocol(Protocol):
         config: RunnableConfig | None = None,
         **kwargs: Any,
     ) -> Any: ...
+
+
+class TraceConfigFactory(Protocol):
+    """Structural protocol building optional observability callbacks/metadata per chat turn."""
+
+    def __call__(self, *, thread_id: str, customer_id: str) -> Mapping[str, Any] | None: ...
 
 
 def _validate_identifier(value: str, *, field_name: str) -> str:
@@ -629,6 +636,7 @@ class ChatService:
         graph_factory: Callable[[], ChatGraphProtocol] | None = None,
         checkpointer: CheckpointerProtocol | None = None,
         checkpointer_factory: Callable[[], CheckpointerProtocol] | None = None,
+        trace_config_factory: TraceConfigFactory | None = None,
         turn_lock_timeout_seconds: float = DEFAULT_TURN_LOCK_TIMEOUT_SECONDS,
         recursion_limit: int = DEFAULT_CHAT_RECURSION_LIMIT,
     ) -> None:
@@ -649,6 +657,7 @@ class ChatService:
         self._graph_factory = graph_factory
         self._checkpointer = checkpointer
         self._checkpointer_factory = checkpointer_factory
+        self._trace_config_factory = trace_config_factory
         self._turn_lock_timeout_seconds = float(turn_lock_timeout_seconds)
         self._recursion_limit = recursion_limit
 
@@ -747,6 +756,38 @@ class ChatService:
             raise ValueError("message must not contain NUL characters.")
         return thread_id, customer_id, message
 
+    def _resolve_trace_config(
+        self,
+        *,
+        thread_id: str,
+        customer_id: str,
+    ) -> tuple[list[Any], dict[str, Any]]:
+        if self._trace_config_factory is None:
+            return [], {}
+
+        try:
+            raw = self._trace_config_factory(thread_id=thread_id, customer_id=customer_id)
+        except Exception as exc:
+            logger.warning("Observability trace config setup failed (%s)", type(exc).__name__)
+            return [], {}
+
+        if not isinstance(raw, Mapping):
+            return [], {}
+
+        callbacks: list[Any] = []
+        raw_callbacks = raw.get("callbacks")
+        if not isinstance(raw_callbacks, str | bytes | bytearray) and isinstance(
+            raw_callbacks, Sequence
+        ):
+            callbacks = [cb for cb in raw_callbacks if cb is not None]
+
+        metadata: dict[str, Any] = {}
+        raw_metadata = raw.get("metadata")
+        if isinstance(raw_metadata, Mapping):
+            metadata = {str(key): value for key, value in raw_metadata.items()}
+
+        return callbacks, metadata
+
     def _build_turn_execution_args(
         self,
         *,
@@ -762,6 +803,14 @@ class ChatService:
             },
             "recursion_limit": self._recursion_limit,
         }
+        callbacks, metadata = self._resolve_trace_config(
+            thread_id=thread_id,
+            customer_id=customer_id,
+        )
+        if callbacks:
+            config["callbacks"] = callbacks
+        if metadata:
+            config["metadata"] = metadata
         resume_interrupted = _should_resume_interrupted_turn(
             checkpoint_tuple,
             message=message,
