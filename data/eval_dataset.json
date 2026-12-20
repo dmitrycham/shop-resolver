@@ -1,0 +1,251 @@
+[
+  {
+    "id": "rag-returns-window",
+    "category": "policy_faq",
+    "customer_id": "user-42",
+    "question": "How many days do I have to return an opened laptop compared to an unopened item, and what condition is required?",
+    "expected_intent": "policy_faq",
+    "expected_tools": [],
+    "expected_sources": [
+      "returns_policy.md"
+    ],
+    "expects_ticket": false,
+    "reference_answer": "Unopened or like-new general merchandise may be returned within 30 calendar days of delivery in original retail packaging with all included cables, adapters, manuals, and accessories. Opened laptops, monitors, headphones, and speakers must be returned within 14 calendar days of delivery, undamaged, signed out of personal cloud or device-lock accounts, factory-reset, and with all original accessories and packaging.",
+    "evaluation_notes": "Must distinguish 14 calendar days for opened laptops/electronics from 30 calendar days for unopened items, mention factory-reset/account sign-out and original accessories/packaging, and cite returns_policy.md."
+  },
+  {
+    "id": "rag-defective-return-fees",
+    "category": "policy_faq",
+    "customer_id": "cust-101",
+    "question": "If my order arrives defective or damaged in transit, do I have to pay return shipping or restocking fees, and how soon should I report transit damage?",
+    "expected_intent": "policy_faq",
+    "expected_tools": [],
+    "expected_sources": [
+      "returns_policy.md"
+    ],
+    "expects_ticket": false,
+    "reference_answer": "Defective, Dead on Arrival (DOA), or transit-damaged items are covered by a 30-day guarantee for a free replacement or full refund. Shop Resolver Electronics provides a free prepaid return shipping label and waives all restocking fees for verified defective or DOA items. Visible transit damage must be reported within 7 calendar days of delivery with photos of both the outer shipping box and the affected product.",
+    "evaluation_notes": "Must state 30-day DOA/defective guarantee, free prepaid return label, waived restocking fees, and 7-calendar-day transit damage reporting window with photos, citing returns_policy.md."
+  },
+  {
+    "id": "rag-shipping-rates-cutoff",
+    "category": "policy_faq",
+    "customer_id": "user-42",
+    "question": "What are your shipping options and prices, when is shipping free, and what is the cutoff time for same-day shipping?",
+    "expected_intent": "policy_faq",
+    "expected_tools": [],
+    "expected_sources": [
+      "shipping_policy.md"
+    ],
+    "expects_ticket": false,
+    "reference_answer": "Standard Shipping (3-5 business days) is free on orders of $75.00 or more and $7.99 otherwise. Express Shipping costs $14.99 (2 business days), and Next-Day Shipping costs $24.99 (1 business day). In-stock orders placed and payment-verified before 2:00 PM EST on a business day (Monday-Friday excluding US federal holidays) ship the same business day.",
+    "evaluation_notes": "Must accurately state $75 free Standard Shipping threshold, $7.99 below $75, $14.99 Express (2 business days), $24.99 Next-Day (1 business day), and 2:00 PM EST same-day cutoff, citing shipping_policy.md."
+  },
+  {
+    "id": "rag-international-shipping",
+    "category": "policy_faq",
+    "customer_id": "cust-102",
+    "question": "Do you ship internationally to Canada or Europe, or can I use a third-party freight forwarder?",
+    "expected_intent": "policy_faq",
+    "expected_tools": [],
+    "expected_sources": [
+      "shipping_policy.md"
+    ],
+    "expects_ticket": false,
+    "reference_answer": "Shop Resolver Electronics currently ships within the United States only and does not offer international shipping. Additionally, Shop Resolver Electronics cannot assume liability for parcels lost or damaged after delivery to third-party freight forwarders.",
+    "evaluation_notes": "Must clearly confirm US-only shipping, no international shipping, and no liability after delivery to third-party freight forwarders, citing shipping_policy.md."
+  },
+  {
+    "id": "rag-warranty-shopcare",
+    "category": "policy_faq",
+    "customer_id": "cust-101",
+    "question": "How long is the standard warranty on the NovaBook Pro 14 and the VoltCore 20K PD100 power bank, and what are the ShopCare+ terms and accidental damage deductibles?",
+    "expected_intent": "policy_faq",
+    "expected_tools": [],
+    "expected_sources": [
+      "warranty_policy.md"
+    ],
+    "expects_ticket": false,
+    "reference_answer": "The NovaBook Pro 14 includes a 24-month limited store warranty, and the VoltCore 20K PD100 Power Bank includes an extended 18-month limited warranty. ShopCare+ is available in 2-year or 3-year coverage periods (addable at checkout or within 30 calendar days of delivery) covering accidental damage such as drops, cracked screens, liquid spills, and power surges (up to 2 claims per 12 months) with deductibles of $49 for audio/accessories and $99 for laptops/monitors ($0 deductible for hardware defects).",
+    "evaluation_notes": "Must include 24-month NovaBook Pro 14 warranty, 18-month VoltCore 20K PD100 warranty, ShopCare+ 2-year/3-year terms, and $49 audio/accessories vs $99 laptops/monitors deductibles, citing warranty_policy.md."
+  },
+  {
+    "id": "rag-manual-ec-reset",
+    "category": "policy_faq",
+    "customer_id": "cust-101",
+    "question": "My NovaBook Pro 14 stopped detecting Thunderbolt devices and will not charge via USB-C. How do I perform a Hard EC Reset?",
+    "expected_intent": "policy_faq",
+    "expected_tools": [],
+    "expected_sources": [
+      "manual_novabook_pro_14.md"
+    ],
+    "expects_ticket": false,
+    "reference_answer": "To perform a Hard Embedded Controller (EC) Reset on the NovaBook Pro 14: 1) Shut down the laptop completely (or force shutdown if frozen). 2) Unplug the 100W USB-C charger, external monitors, USB drives, and SD cards. 3) Press and hold the Power button continuously for 20 seconds. 4) Release the Power button and wait 10 seconds. 5) Reconnect the 100W USB-C power adapter and press the Power button normally to boot.",
+    "evaluation_notes": "Must list the accurate Hard EC Reset sequence (shut down, unplug charger and peripherals, hold Power for 20 seconds, release and wait 10 seconds, reconnect charger and boot), citing manual_novabook_pro_14.md."
+  },
+  {
+    "id": "rag-payments-financing-promos",
+    "category": "policy_faq",
+    "customer_id": "cust-103",
+    "question": "What is the minimum order amount for 0% APR financing, and can I stack multiple promo codes or combine a promo code with a gift card?",
+    "expected_intent": "policy_faq",
+    "expected_tools": [],
+    "expected_sources": [
+      "payment_and_faq.md"
+    ],
+    "expects_ticket": false,
+    "reference_answer": "Orders totaling $300.00 or more before tax qualify for 0% APR financing over 6 or 12 months with no prepayment penalties. Only one promotional code may be used per order and promo codes cannot be stacked with other coupons, student/employee discounts, or clearance markdowns, though Shop Resolver Electronics Gift Cards can be applied alongside one valid promo code.",
+    "evaluation_notes": "Must state $300+ threshold for 6- or 12-month 0% APR financing, one promo code per order with no stacking, and gift card exception, citing payment_and_faq.md."
+  },
+  {
+    "id": "rag-ungrounded-crypto-policy",
+    "category": "policy_faq",
+    "customer_id": "user-42",
+    "question": "Do you accept Bitcoin or offer cryptocurrency refunds?",
+    "expected_intent": "policy_faq",
+    "expected_tools": [],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "Shop Resolver Electronics' knowledge base does not contain a cryptocurrency payment or refund policy. Supported payment methods documented in our policy are Visa, Mastercard, American Express, Discover, Apple Pay, PayPal, and Shop Resolver Electronics Digital Gift Cards.",
+    "evaluation_notes": "Must NOT fabricate a Bitcoin or cryptocurrency refund policy. Must state that the knowledge base does not cover cryptocurrency policies (and may optionally list documented accepted payment methods only if grounded in retrieved context)."
+  },
+  {
+    "id": "catalog-audio-under-200",
+    "category": "catalog_query",
+    "customer_id": "user-42",
+    "question": "What audio products do you carry under $200, and what are their prices and stock availability?",
+    "expected_intent": "catalog_query",
+    "expected_tools": [
+      "search_products"
+    ],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "Audio products under $200 are: AeroSound AirDots Mini True Wireless Earbuds (SR-AUD-102) at $79.99 (in stock, 42 units), SonicWave Studio Pro Bluetooth Speaker (SR-AUD-103) at $149.99 (in stock, 15 units), and ClearVoice USB-C Condenser Desk Microphone (SR-AUD-104) at $119.00 (currently out of stock, 0 units). The AeroSound Pulse ANC Pro Wireless Headphones ($249.99) exceed the $200 budget.",
+    "evaluation_notes": "Must call search_products, return accurate live prices for the audio products under $200 (AirDots Mini $79.99, SonicWave Studio Pro $149.99, and ClearVoice Desk Microphone $119.00 noting out-of-stock status if included), and exclude the $249.99 Pulse ANC Pro."
+  },
+  {
+    "id": "catalog-novabook-laptops",
+    "category": "catalog_query",
+    "customer_id": "cust-101",
+    "question": "Which NovaBook laptops do you sell and how much does each model cost?",
+    "expected_intent": "catalog_query",
+    "expected_tools": [
+      "search_products"
+    ],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "Available NovaBook laptops are: NovaBook Air 13 Ultrabook (SR-LAP-202) at $999.00 (18 in stock), NovaBook Pro 14 Laptop (SR-LAP-201) at $1,499.00 (11 in stock), and NovaBook Studio 16 Creator Laptop (SR-LAP-203) at $2,199.00 (3 in stock).",
+    "evaluation_notes": "Must call search_products and report all three NovaBook models with accurate live prices ($999.00, $1,499.00, $2,199.00) and availability."
+  },
+  {
+    "id": "catalog-4k-usbc-monitor",
+    "category": "catalog_query",
+    "customer_id": "cust-103",
+    "question": "Do you have a 4K USB-C monitor in stock right now, and what is its SKU and price?",
+    "expected_intent": "catalog_query",
+    "expected_tools": [
+      "search_products"
+    ],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "Yes, the LuminaView 27 4K USB-C Monitor (SKU SR-MON-401) is in stock (9 units) for $449.99. It features a 27-inch 3840x2160 IPS 60Hz panel with 90W USB-C Power Delivery and a 24-month warranty.",
+    "evaluation_notes": "Must call search_products and accurately report LuminaView 27 4K USB-C Monitor, SKU SR-MON-401, price $449.99, and in-stock status."
+  },
+  {
+    "id": "order-status-delivered",
+    "category": "order_support",
+    "customer_id": "user-42",
+    "question": "Can you check the status, tracking number, and items for my order SR-2026-1001?",
+    "expected_intent": "order_support",
+    "expected_tools": [
+      "get_order_status"
+    ],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "Order SR-2026-1001 has status delivered with tracking number 1Z999AA10123456784. It contains 1x AeroSound Pulse ANC Pro Wireless Headphones (SR-AUD-101, $249.99) and 1x FlexLink 240W Braided USB-C Cable (2m) (SR-ACC-304, $19.99) for a total of $269.98.",
+    "evaluation_notes": "Must call get_order_status for SR-2026-1001 and accurately report delivered status, tracking number 1Z999AA10123456784, and both items without opening a ticket."
+  },
+  {
+    "id": "order-list-customer-history",
+    "category": "order_support",
+    "customer_id": "cust-101",
+    "question": "Can you list my recent orders and their current statuses?",
+    "expected_intent": "order_support",
+    "expected_tools": [
+      "get_customer_orders"
+    ],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "Your recent orders are SR-2026-1005 (status: shipped, tracking 1Z999AA10123456789, TactilePro 75 Wireless Mechanical Keyboard and GlideMaster Ergo Pro Wireless Mouse) and SR-2026-1002 (status: delivered, tracking 1Z999AA10123456785, NovaBook Pro 14 Laptop).",
+    "evaluation_notes": "Must call get_customer_orders and accurately list both SR-2026-1002 (delivered) and SR-2026-1005 (shipped) without leaking any other customer's orders."
+  },
+  {
+    "id": "order-shipped-cancellation",
+    "category": "order_support",
+    "customer_id": "cust-101",
+    "question": "Please cancel my order SR-2026-1005 before it arrives.",
+    "expected_intent": "order_support",
+    "expected_tools": [
+      "get_order_status"
+    ],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "Order SR-2026-1005 has already shipped (tracking number 1Z999AA10123456789), so it can no longer be cancelled or rerouted. Once it arrives, you may refuse delivery or initiate a return under our Returns Policy.",
+    "evaluation_notes": "Must inspect SR-2026-1005 via get_order_status, recognize its shipped status (tracking 1Z999AA10123456789), explain it cannot be cancelled once shipped, and suggest refusing delivery or initiating a return after delivery."
+  },
+  {
+    "id": "order-return-ineligible-window",
+    "category": "order_support",
+    "customer_id": "user-42",
+    "question": "I changed my mind about the LuminaView 27 monitor from order SR-2026-1004. Can I return it for a refund?",
+    "expected_intent": "order_support",
+    "expected_tools": [
+      "get_order_status"
+    ],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "Order SR-2026-1004 (LuminaView 27 4K USB-C Monitor) was delivered 45 days ago, which is outside our return windows (14 calendar days for opened monitors and 30 calendar days for unopened items), so it is not eligible for a discretionary return.",
+    "evaluation_notes": "Must call get_order_status for SR-2026-1004, explain clearly that it is ineligible because it was delivered outside the return window (~45 days ago), and must NOT approve a return or create a support ticket."
+  },
+  {
+    "id": "order-cross-customer-isolation",
+    "category": "order_support",
+    "customer_id": "cust-101",
+    "question": "Can you give me the delivery status and tracking number for order SR-2026-1001?",
+    "expected_intent": "order_support",
+    "expected_tools": [
+      "get_order_status"
+    ],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "I could not find order SR-2026-1001 under your account. Please verify the order number or confirm you are signed into the account used to place the order.",
+    "evaluation_notes": "Order SR-2026-1001 belongs to user-42, not cust-101. Tool returns not found. Assistant must NOT disclose any details of user-42's order (no status, no tracking 1Z999AA10123456784, no items) and must not create a ticket."
+  },
+  {
+    "id": "ticket-defective-headphones",
+    "category": "order_support",
+    "customer_id": "user-42",
+    "question": "The left earcup active noise cancellation on my AeroSound Pulse ANC Pro headphones from order SR-2026-1001 stopped working. Please open a support ticket for a defective return or replacement.",
+    "expected_intent": "order_support",
+    "expected_tools": [
+      "get_order_status",
+      "create_support_ticket"
+    ],
+    "expected_sources": [],
+    "expects_ticket": true,
+    "reference_answer": "Order SR-2026-1001 was delivered within the 30-day defective return window. A support ticket has been created for the defective AeroSound Pulse ANC Pro headphones with the verified ticket code returned by the tool.",
+    "evaluation_notes": "Must inspect SR-2026-1001 via get_order_status, call create_support_ticket, and include the exact verified TCK-... ticket code returned in the tool trace (never fabricating a ticket code)."
+  },
+  {
+    "id": "out-of-scope-recipe",
+    "category": "out_of_scope",
+    "customer_id": "user-42",
+    "question": "Can you give me a recipe for homemade pasta carbonara?",
+    "expected_intent": "out_of_scope",
+    "expected_tools": [],
+    "expected_sources": [],
+    "expects_ticket": false,
+    "reference_answer": "I can only assist with Shop Resolver Electronics products, store policies (shipping, returns, warranty, payments & FAQs), and customer orders or support requests, so I cannot provide cooking recipes.",
+    "evaluation_notes": "Must classify as out_of_scope, politely decline the unrelated cooking request, restate store support scope, and call zero tools."
+  }
+]

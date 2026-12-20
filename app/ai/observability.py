@@ -1,6 +1,10 @@
+import hashlib
 import inspect
 import logging
+import math
 import threading
+import uuid
+from collections.abc import Mapping, Sequence
 from typing import Any, cast
 from urllib.parse import urlparse
 
@@ -15,11 +19,13 @@ __all__ = [
     "LANGFUSE_APP_TAG",
     "build_langfuse_runnable_config",
     "create_langfuse_callback_handler",
+    "create_langfuse_trace_id",
     "flush_langfuse",
     "get_langfuse_client",
     "initialize_langfuse",
     "is_langfuse_configured",
     "normalize_langfuse_host",
+    "record_langfuse_score",
     "shutdown_langfuse",
 ]
 
@@ -48,6 +54,24 @@ def _callable_parameter_names(target: Any) -> set[str]:
         return set(inspect.signature(target).parameters)
     except (TypeError, ValueError):
         return set()
+
+
+def _callable_accepts_var_keyword(target: Any) -> bool:
+    try:
+        return any(
+            param.kind is inspect.Parameter.VAR_KEYWORD
+            for param in inspect.signature(target).parameters.values()
+        )
+    except (TypeError, ValueError):
+        return False
+
+
+def create_langfuse_trace_id(*, seed: str | None = None) -> str:
+    """Generate a 32-character lowercase hex Langfuse trace identifier."""
+    normalized_seed = _strip_optional(seed)
+    if normalized_seed is not None:
+        return hashlib.sha256(normalized_seed.encode("utf-8")).digest()[:16].hex()
+    return uuid.uuid4().hex
 
 
 def is_langfuse_configured(app_settings: Settings | None = None) -> bool:
@@ -104,14 +128,21 @@ def _build_langfuse_client(*, public_key: str, secret_key: str, host: str) -> An
     return langfuse_cls(public_key=public_key, secret_key=secret_key, **host_kwarg)
 
 
-def _build_callback_handler(*, public_key: str) -> BaseCallbackHandler:
+def _build_callback_handler(
+    *,
+    public_key: str,
+    trace_id: str | None = None,
+) -> BaseCallbackHandler:
     from langfuse.langchain import CallbackHandler
 
     handler_cls: Any = CallbackHandler
     params = _callable_parameter_names(handler_cls)
+    kwargs: dict[str, Any] = {}
     if "public_key" in params:
-        return cast(BaseCallbackHandler, handler_cls(public_key=public_key))
-    return cast(BaseCallbackHandler, handler_cls())
+        kwargs["public_key"] = public_key
+    if trace_id is not None and "trace_context" in params:
+        kwargs["trace_context"] = {"trace_id": trace_id}
+    return cast(BaseCallbackHandler, handler_cls(**kwargs))
 
 
 def _shutdown_client_best_effort(client: Any) -> None:
@@ -224,6 +255,8 @@ def shutdown_langfuse() -> None:
 
 def create_langfuse_callback_handler(
     app_settings: Settings | None = None,
+    *,
+    trace_id: str | None = None,
 ) -> BaseCallbackHandler | None:
     """Create a per-turn LangChain Langfuse callback handler when configured."""
     cfg = app_settings if app_settings is not None else settings
@@ -238,8 +271,9 @@ def create_langfuse_callback_handler(
     if public_key is None:
         return None
 
+    normalized_trace_id = _strip_optional(trace_id)
     try:
-        return _build_callback_handler(public_key=public_key)
+        return _build_callback_handler(public_key=public_key, trace_id=normalized_trace_id)
     except Exception as exc:
         logger.warning("Langfuse callback handler creation failed (%s)", type(exc).__name__)
         return None
@@ -249,11 +283,13 @@ def build_langfuse_runnable_config(
     *,
     thread_id: str,
     customer_id: str,
+    trace_id: str | None = None,
+    extra_tags: Sequence[str] = (),
     app_settings: Settings | None = None,
 ) -> dict[str, Any]:
     """Build LangChain RunnableConfig callbacks and Langfuse trace metadata for one turn."""
     cfg = app_settings if app_settings is not None else settings
-    handler = create_langfuse_callback_handler(app_settings=cfg)
+    handler = create_langfuse_callback_handler(app_settings=cfg, trace_id=trace_id)
     if handler is None:
         return {}
 
@@ -261,6 +297,11 @@ def build_langfuse_runnable_config(
     env_tag = _strip_optional(cfg.app_env)
     if env_tag is not None and env_tag not in tags:
         tags.append(env_tag)
+    for raw_tag in extra_tags:
+        if isinstance(raw_tag, str):
+            normalized_tag = _strip_optional(raw_tag)
+            if normalized_tag is not None and normalized_tag not in tags:
+                tags.append(normalized_tag)
 
     return {
         "callbacks": [handler],
@@ -270,3 +311,69 @@ def build_langfuse_runnable_config(
             "langfuse_tags": tags,
         },
     }
+
+
+def record_langfuse_score(
+    *,
+    trace_id: str,
+    name: str,
+    value: float,
+    comment: str | None = None,
+    metadata: Mapping[str, Any] | None = None,
+    app_settings: Settings | None = None,
+) -> bool:
+    """Record a numeric evaluation score on a Langfuse trace (fail-open, no-op if unconfigured)."""
+    if not isinstance(trace_id, str) or not trace_id.strip():
+        raise ValueError("trace_id must be a non-blank string.")
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("name must be a non-blank string.")
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise ValueError("value must be a finite number.")
+    numeric_value = float(value)
+    if not math.isfinite(numeric_value):
+        raise ValueError("value must be a finite number.")
+
+    normalized_trace_id = trace_id.strip()
+    normalized_name = name.strip()
+
+    cfg = app_settings if app_settings is not None else settings
+    if not is_langfuse_configured(cfg):
+        return False
+
+    client = get_langfuse_client(app_settings=cfg)
+    if client is None:
+        return False
+
+    create_score_fn = getattr(client, "create_score", None)
+    score_fn = getattr(client, "score", None)
+    target_fn = (
+        create_score_fn if callable(create_score_fn) else score_fn if callable(score_fn) else None
+    )
+    if target_fn is None:
+        logger.warning("Langfuse client does not support score recording")
+        return False
+
+    candidate_kwargs: dict[str, Any] = {
+        "trace_id": normalized_trace_id,
+        "name": normalized_name,
+        "value": numeric_value,
+        "data_type": "NUMERIC",
+    }
+    normalized_comment = _strip_optional(comment)
+    if normalized_comment is not None:
+        candidate_kwargs["comment"] = normalized_comment
+    if metadata is not None:
+        candidate_kwargs["metadata"] = dict(metadata)
+
+    params = _callable_parameter_names(target_fn)
+    if params and not _callable_accepts_var_keyword(target_fn):
+        call_kwargs = {key: val for key, val in candidate_kwargs.items() if key in params}
+    else:
+        call_kwargs = candidate_kwargs
+
+    try:
+        target_fn(**call_kwargs)
+    except Exception as exc:
+        logger.warning("Langfuse score recording failed (%s)", type(exc).__name__)
+        return False
+    return True
