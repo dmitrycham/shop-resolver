@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop Resolver AI — Support Concierge</title>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #e2e8f0;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --success-bg: #ecfdf5;
+      --success-text: #065f46;
+      --success-border: #a7f3d0;
+      --success-dot: #10b981;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --warn-border: #fde68a;
+      --warn-dot: #f59e0b;
+      --danger-bg: #fef2f2;
+      --danger-text: #991b1b;
+      --danger-border: #fecaca;
+      --danger-dot: #ef4444;
+      --purple-bg: #f5f3ff;
+      --purple-text: #5b21b6;
+      --purple-border: #ddd6fe;
+      --teal-bg: #f0fdfa;
+      --teal-text: #115e59;
+      --teal-border: #99f6e4;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background-color: var(--bg-app);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 20px;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .brand-subtitle {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .health-pill:hover {
+      background-color: var(--bg-muted);
+    }
+
+    .health-pill.is-healthy {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .health-pill.is-degraded {
+      background-color: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .health-pill.is-offline {
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .health-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .health-pill.is-healthy .health-dot {
+      background-color: var(--success-dot);
+    }
+
+    .health-pill.is-degraded .health-dot {
+      background-color: var(--warn-dot);
+    }
+
+    .health-pill.is-offline .health-dot {
+      background-color: var(--danger-dot);
+    }
+
+    /* Main two-column layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 16px;
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-primary);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .input:focus,
+    .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .input:disabled,
+    .select:disabled {
+      background-color: var(--bg-app);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--bg-app);
+      border-color: #94a3b8;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .btn-ghost {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-color: transparent;
+      background-color: transparent;
+      color: var(--accent);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    /* Demo Scenario buttons */
+    .scenario-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .scenario-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      width: 100%;
+      padding: 8px 10px;
+      text-align: left;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .scenario-btn:hover:not(:disabled) {
+      border-color: var(--accent-border);
+      background-color: var(--accent-soft);
+    }
+
+    .scenario-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .scenario-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .scenario-prompt {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Tickets panel */
+    .tickets-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tickets-empty {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 6px 2px;
+      margin: 0;
+    }
+
+    .ticket-card {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 9px 10px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .ticket-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ticket-code-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background-color: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .ticket-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-pill {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background-color: var(--bg-app);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .mini-pill.status-open {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .mini-pill.status-resolved,
+    .mini-pill.status-closed {
+      background-color: var(--success-bg);
+      color: var(--success-text);
+      border-color: var(--success-border);
+    }
+
+    .mini-pill.status-in_progress {
+      background-color: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .ticket-order {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .ticket-summary {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .ticket-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Chat pane */
+    .chat-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background-color: var(--bg-app);
+    }
+
+    .chat-context-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      background-color: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .context-chips {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .context-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .context-chip-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .context-chip-value {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .stream-indicator {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .banner-area {
+      padding: 0 20px;
+      flex-shrink: 0;
+    }
+
+    .status-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-banner.is-info {
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: #1e40af;
+    }
+
+    .status-banner.is-error {
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .transcript {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .empty-state {
+      margin: auto;
+      max-width: 520px;
+      text-align: center;
+      padding: 28px 24px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .empty-state-title {
+      margin: 0 0 8px 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .empty-state-copy {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Message rows */
+    .message-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 82%;
+      gap: 4px;
+    }
+
+    .message-row.is-user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .message-row.is-assistant {
+      align-self: flex-start;
+      align-items: flex-start;
+      width: min(760px, 88%);
+    }
+
+    .message-role {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .message-bubble {
+      padding: 12px 16px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      word-break: break-word;
+    }
+
+    .message-row.is-user .message-bubble {
+      background-color: var(--accent);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+      white-space: pre-wrap;
+    }
+
+    .message-row.is-assistant .message-bubble {
+      width: 100%;
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .assistant-body {
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.6;
+      min-height: 20px;
+    }
+
+    .assistant-body.is-streaming::after {
+      content: "";
+      display: inline-block;
+      width: 7px;
+      height: 14px;
+      margin-left: 3px;
+      vertical-align: text-bottom;
+      background-color: var(--accent);
+      border-radius: 1px;
+      animation: blink-cursor 0.9s steps(1) infinite;
+    }
+
+    @keyframes blink-cursor {
+      0%, 50% {
+        opacity: 1;
+      }
+      50.01%, 100% {
+        opacity: 0;
+      }
+    }
+
+    .inline-citation {
+      display: inline-block;
+      padding: 0 6px;
+      margin: 0 1px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: #1d4ed8;
+      background-color: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      vertical-align: baseline;
+    }
+
+    .turn-note {
+      margin-top: 8px;
+      font-size: 12px;
+      font-style: italic;
+      color: var(--text-muted);
+    }
+
+    .turn-error {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      background-color: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* Metadata footer */
+    .meta-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .intent-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .intent-pill[data-intent="policy_faq"] {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: #1d4ed8;
+    }
+
+    .intent-pill[data-intent="order_support"] {
+      background-color: var(--purple-bg);
+      border-color: var(--purple-border);
+      color: var(--purple-text);
+    }
+
+    .intent-pill[data-intent="catalog_query"] {
+      background-color: var(--teal-bg);
+      border-color: var(--teal-border);
+      color: var(--teal-text);
+    }
+
+    .intent-pill[data-intent="out_of_scope"] {
+      background-color: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .ticket-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background-color: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: var(--success-text);
+    }
+
+    .source-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .source-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .source-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    /* Composer */
+    .composer-shell {
+      padding: 14px 20px 18px 20px;
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .composer-form {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .composer-input-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .composer-textarea {
+      width: 100%;
+      min-height: 46px;
+      max-height: 150px;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-primary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .composer-textarea:focus {
+      background-color: var(--bg-surface);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .composer-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-left: 2px;
+    }
+
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 19px;
+    }
+
+    .composer-actions .btn {
+      padding: 11px 16px;
+      font-size: 13px;
+      border-radius: var(--radius-md);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive layout */
+    @media (max-width: 900px) {
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+        max-height: none;
+        overflow: visible;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        overflow-y: visible;
+      }
+
+      .chat-pane {
+        min-height: 70vh;
+      }
+
+      .message-row,
+      .message-row.is-assistant {
+        max-width: 96%;
+        width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">SR</div>
+        <div class="brand-text">
+          <h1 class="brand-title">Shop Resolver AI</h1>
+          <p class="brand-subtitle">Electronics Support Concierge</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button
+          id="health-pill"
+          type="button"
+          class="health-pill"
+          data-testid="health-status"
+          title="Click to refresh API health status"
+        >
+          <span class="health-dot" aria-hidden="true"></span>
+          <span id="health-label">Checking API...</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Session controls and demo presets">
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Session</h2>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="customer-preset">Seeded Customer</label>
+            <select id="customer-preset" class="select" aria-label="Select preset customer">
+              <option value="user-42" selected>user-42 (Orders SR-2026-1001, 1004, 1007)</option>
+              <option value="cust-101">cust-101 (Orders SR-2026-1002, 1005)</option>
+              <option value="cust-102">cust-102 (Orders SR-2026-1003, 1010)</option>
+              <option value="cust-103">cust-103 (Orders SR-2026-1006, 1009)</option>
+              <option value="cust-104">cust-104 (Order SR-2026-1008)</option>
+              <option value="__custom__">Custom customer ID...</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="customer-id-input">Customer ID (customer_id)</label>
+            <input
+              id="customer-id-input"
+              name="customer_id"
+              type="text"
+              class="input input-mono"
+              value="user-42"
+              maxlength="128"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="e.g. user-42"
+            >
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="thread-id-input">Thread ID (thread_id)</label>
+            <input
+              id="thread-id-input"
+              name="thread_id"
+              type="text"
+              class="input input-mono"
+              maxlength="128"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="demo-user-42-..."
+            >
+          </div>
+
+          <div class="button-row">
+            <button id="new-thread-btn" type="button" class="btn">New Thread</button>
+            <button id="load-history-btn" type="button" class="btn">Load History</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Quick Demo Scenarios</h2>
+          </div>
+          <div id="scenario-list" class="scenario-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Recent Tickets</h2>
+            <button id="refresh-tickets-btn" type="button" class="btn btn-ghost">Refresh</button>
+          </div>
+          <div id="tickets-list" class="tickets-list" data-testid="tickets-list">
+            <p class="tickets-empty">Loading tickets...</p>
+          </div>
+        </section>
+      </aside>
+
+      <main class="chat-pane">
+        <div class="chat-context-bar">
+          <div class="context-chips">
+            <span class="context-chip">
+              <span class="context-chip-label">Customer</span>
+              <span id="active-customer-display" class="context-chip-value">user-42</span>
+            </span>
+            <span class="context-chip">
+              <span class="context-chip-label">Thread</span>
+              <span id="active-thread-display" class="context-chip-value"></span>
+            </span>
+          </div>
+          <span id="stream-indicator" class="stream-indicator hidden" role="status">Streaming response...</span>
+        </div>
+
+        <div id="banner-area" class="banner-area" aria-live="polite"></div>
+
+        <div id="transcript" class="transcript" role="log" aria-live="polite"></div>
+
+        <div class="composer-shell">
+          <form id="composer-form" class="composer-form">
+            <div class="composer-input-wrap">
+              <textarea
+                id="message-input"
+                class="composer-textarea"
+                rows="2"
+                maxlength="4000"
+                placeholder="Ask about store policies, product specs, order status, or request a support ticket..."
+              ></textarea>
+              <span class="composer-hint">Press Enter to send, Shift+Enter for a new line.</span>
+            </div>
+            <div class="composer-actions">
+              <button id="send-btn" type="submit" class="btn btn-primary">Send</button>
+              <button id="stop-btn" type="button" class="btn btn-danger" disabled>Stop</button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const ENDPOINTS = Object.freeze({
+        health: "/health",
+        chatStream: "/api/v1/chat/stream",
+        tickets: "/api/v1/tickets",
+        threadHistory: function (threadId) {
+          return "/api/v1/threads/" + encodeURIComponent(threadId) + "/history";
+        },
+      });
+
+      const SEEDED_CUSTOMERS = new Set([
+        "user-42",
+        "cust-101",
+        "cust-102",
+        "cust-103",
+        "cust-104",
+      ]);
+
+      const DEMO_SCENARIOS = [
+        {
+          title: "Returns Policy (RAG)",
+          customerId: "user-42",
+          prompt: "What is your return window for an opened laptop?",
+        },
+        {
+          title: "Catalog Search",
+          customerId: "user-42",
+          prompt: "Show me wireless audio products under $200.",
+        },
+        {
+          title: "Order Status",
+          customerId: "user-42",
+          prompt: "What is the status and tracking number of order SR-2026-1001?",
+        },
+        {
+          title: "Create Support Ticket",
+          customerId: "user-42",
+          prompt:
+            "My headphones from order SR-2026-1001 have a defective left earcup. Please open a return support ticket.",
+        },
+        {
+          title: "Out of Scope",
+          customerId: "user-42",
+          prompt: "Can you give me a recipe for homemade pasta carbonara?",
+        },
+      ];
+
+      const FORBIDDEN_THREAD_CHARS = /[\/\\?#%]/;
+      const INLINE_CITATION_PATTERN = /(\[[^\[\]\n]+\.(?:md|pdf)(?:\s*\([^)]+\))?\])/g;
+
+      const state = {
+        customerId: "user-42",
+        threadId: "",
+        isStreaming: false,
+        abortController: null,
+        historyAbortController: null,
+        ticketsAbortController: null,
+        hasMessages: false,
+        transcriptGeneration: 0,
+        ticketsRequestId: 0,
+      };
+
+      const el = {
+        healthPill: document.getElementById("health-pill"),
+        healthLabel: document.getElementById("health-label"),
+        customerPreset: document.getElementById("customer-preset"),
+        customerInput: document.getElementById("customer-id-input"),
+        threadInput: document.getElementById("thread-id-input"),
+        newThreadBtn: document.getElementById("new-thread-btn"),
+        loadHistoryBtn: document.getElementById("load-history-btn"),
+        scenarioList: document.getElementById("scenario-list"),
+        refreshTicketsBtn: document.getElementById("refresh-tickets-btn"),
+        ticketsList: document.getElementById("tickets-list"),
+        activeCustomerDisplay: document.getElementById("active-customer-display"),
+        activeThreadDisplay: document.getElementById("active-thread-display"),
+        streamIndicator: document.getElementById("stream-indicator"),
+        bannerArea: document.getElementById("banner-area"),
+        transcript: document.getElementById("transcript"),
+        composerForm: document.getElementById("composer-form"),
+        messageInput: document.getElementById("message-input"),
+        sendBtn: document.getElementById("send-btn"),
+        stopBtn: document.getElementById("stop-btn"),
+      };
+
+      function randomShortId(length) {
+        const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+        let out = "";
+        if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+          const bytes = new Uint8Array(length);
+          window.crypto.getRandomValues(bytes);
+          for (let i = 0; i < length; i += 1) {
+            out += alphabet[bytes[i] % alphabet.length];
+          }
+          return out;
+        }
+        for (let i = 0; i < length; i += 1) {
+          out += alphabet[Math.floor(Math.random() * alphabet.length)];
+        }
+        return out;
+      }
+
+      function generateThreadId(customerId) {
+        const cleaned = String(customerId || "guest")
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 40);
+        const slug = cleaned || "guest";
+        return "demo-" + slug + "-" + randomShortId(6);
+      }
+
+      function validateThreadId(threadId) {
+        const trimmed = String(threadId || "").trim();
+        if (!trimmed) {
+          return "Thread ID must not be empty.";
+        }
+        if (trimmed.length > 128) {
+          return "Thread ID must be 128 characters or fewer.";
+        }
+        if (trimmed === "." || trimmed === "..") {
+          return "Thread ID must not be '.' or '..'.";
+        }
+        if (FORBIDDEN_THREAD_CHARS.test(trimmed)) {
+          return "Thread ID cannot contain '/', '\\', '?', '#', or '%'.";
+        }
+        return null;
+      }
+
+      function validateCustomerId(customerId) {
+        const trimmed = String(customerId || "").trim();
+        if (!trimmed) {
+          return "Customer ID must not be empty.";
+        }
+        if (trimmed.length > 128) {
+          return "Customer ID must be 128 characters or fewer.";
+        }
+        return null;
+      }
+
+      function extractErrorDetail(payload, fallbackMessage) {
+        if (payload && typeof payload === "object") {
+          if (typeof payload.detail === "string" && payload.detail.trim()) {
+            return payload.detail.trim();
+          }
+          if (Array.isArray(payload.detail) && payload.detail.length > 0) {
+            const parts = [];
+            for (const entry of payload.detail) {
+              if (entry && typeof entry === "object") {
+                const loc = Array.isArray(entry.loc) ? entry.loc.join(".") : "";
+                const msg = typeof entry.msg === "string" ? entry.msg : "";
+                if (loc && msg) {
+                  parts.push(loc + ": " + msg);
+                } else if (msg) {
+                  parts.push(msg);
+                }
+              } else if (typeof entry === "string" && entry.trim()) {
+                parts.push(entry.trim());
+              }
+            }
+            if (parts.length > 0) {
+              return parts.join("; ");
+            }
+          }
+        }
+        return fallbackMessage;
+      }
+
+      function showBanner(message, variant) {
+        el.bannerArea.replaceChildren();
+        const banner = document.createElement("div");
+        banner.className = "status-banner " + (variant === "error" ? "is-error" : "is-info");
+        banner.setAttribute("role", variant === "error" ? "alert" : "status");
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = message;
+
+        const dismissBtn = document.createElement("button");
+        dismissBtn.type = "button";
+        dismissBtn.className = "btn btn-ghost";
+        dismissBtn.textContent = "Dismiss";
+        dismissBtn.addEventListener("click", clearBanner);
+
+        banner.appendChild(textSpan);
+        banner.appendChild(dismissBtn);
+        el.bannerArea.appendChild(banner);
+      }
+
+      function clearBanner() {
+        el.bannerArea.replaceChildren();
+      }
+
+      function renderEmptyTranscript() {
+        state.hasMessages = false;
+        el.transcript.replaceChildren();
+
+        const box = document.createElement("div");
+        box.className = "empty-state";
+
+        const title = document.createElement("h2");
+        title.className = "empty-state-title";
+        title.textContent = "Welcome to Shop Resolver AI";
+
+        const copy = document.createElement("p");
+        copy.className = "empty-state-copy";
+        copy.textContent =
+          "Ask a question below or pick a quick demo scenario from the sidebar to stream grounded policy answers, product catalog lookups, order tracking, and support ticket creation.";
+
+        box.appendChild(title);
+        box.appendChild(copy);
+        el.transcript.appendChild(box);
+      }
+
+      function clearEmptyStateIfNeeded() {
+        if (!state.hasMessages) {
+          el.transcript.replaceChildren();
+          state.hasMessages = true;
+        }
+      }
+
+      function scrollTranscriptToBottom() {
+        el.transcript.scrollTop = el.transcript.scrollHeight;
+      }
+
+      function renderAnswerWithCitations(container, text) {
+        container.replaceChildren();
+        const content = String(text || "");
+        if (!content) {
+          return;
+        }
+
+        const parts = content.split(INLINE_CITATION_PATTERN);
+        for (let i = 0; i < parts.length; i += 1) {
+          const segment = parts[i];
+          if (!segment) {
+            continue;
+          }
+          if (i % 2 === 1) {
+            const chip = document.createElement("span");
+            chip.className = "inline-citation";
+            chip.textContent = segment;
+            container.appendChild(chip);
+          } else {
+            container.appendChild(document.createTextNode(segment));
+          }
+        }
+      }
+
+      function appendUserMessage(text) {
+        clearEmptyStateIfNeeded();
+
+        const row = document.createElement("div");
+        row.className = "message-row is-user";
+
+        const role = document.createElement("div");
+        role.className = "message-role";
+        role.textContent = "Customer (" + state.customerId + ")";
+
+        const bubble = document.createElement("div");
+        bubble.className = "message-bubble";
+        bubble.textContent = text;
+
+        row.appendChild(role);
+        row.appendChild(bubble);
+        el.transcript.appendChild(row);
+        scrollTranscriptToBottom();
+        return row;
+      }
+
+      function createAssistantTurn(streaming) {
+        clearEmptyStateIfNeeded();
+
+        const row = document.createElement("div");
+        row.className = "message-row is-assistant";
+
+        const role = document.createElement("div");
+        role.className = "message-role";
+        role.textContent = "Shop Resolver AI";
+
+        const bubble = document.createElement("div");
+        bubble.className = "message-bubble";
+
+        const body = document.createElement("div");
+        body.className = "assistant-body" + (streaming ? " is-streaming" : "");
+
+        const metaFooter = document.createElement("div");
+        metaFooter.className = "meta-footer hidden";
+
+        const feedbackSlot = document.createElement("div");
+
+        bubble.appendChild(body);
+        bubble.appendChild(feedbackSlot);
+        bubble.appendChild(metaFooter);
+        row.appendChild(role);
+        row.appendChild(bubble);
+        el.transcript.appendChild(row);
+        scrollTranscriptToBottom();
+
+        return {
+          row: row,
+          body: body,
+          feedbackSlot: feedbackSlot,
+          metaFooter: metaFooter,
+          answerText: "",
+        };
+      }
+
+      function renderTurnMeta(turn, metaPayload) {
+        if (!metaPayload || typeof metaPayload !== "object") {
+          return;
+        }
+
+        turn.metaFooter.replaceChildren();
+        const badgesRow = document.createElement("div");
+        badgesRow.className = "meta-badges";
+
+        let hasAnyMeta = false;
+
+        if (typeof metaPayload.intent === "string" && metaPayload.intent.trim()) {
+          const intentValue = metaPayload.intent.trim();
+          const intentPill = document.createElement("span");
+          intentPill.className = "intent-pill";
+          intentPill.setAttribute("data-testid", "intent-badge");
+          intentPill.setAttribute("data-intent", intentValue);
+          intentPill.textContent = "Intent: " + intentValue;
+          badgesRow.appendChild(intentPill);
+          hasAnyMeta = true;
+        }
+
+        if (typeof metaPayload.ticket_code === "string" && metaPayload.ticket_code.trim()) {
+          const ticketCode = metaPayload.ticket_code.trim();
+          const ticketBadge = document.createElement("span");
+          ticketBadge.className = "ticket-badge";
+          ticketBadge.setAttribute("data-testid", "ticket-badge");
+          ticketBadge.textContent = "Ticket: " + ticketCode;
+          badgesRow.appendChild(ticketBadge);
+          hasAnyMeta = true;
+        }
+
+        if (badgesRow.childNodes.length > 0) {
+          turn.metaFooter.appendChild(badgesRow);
+        }
+
+        if (Array.isArray(metaPayload.sources) && metaPayload.sources.length > 0) {
+          const sourceList = document.createElement("div");
+          sourceList.className = "source-list";
+          sourceList.setAttribute("data-testid", "source-list");
+
+          const label = document.createElement("span");
+          label.className = "source-label";
+          label.textContent = "Sources:";
+          sourceList.appendChild(label);
+
+          for (const source of metaPayload.sources) {
+            if (typeof source !== "string" || !source.trim()) {
+              continue;
+            }
+            const chip = document.createElement("span");
+            chip.className = "source-chip";
+            chip.textContent = source.trim();
+            sourceList.appendChild(chip);
+          }
+
+          if (sourceList.childNodes.length > 1) {
+            turn.metaFooter.appendChild(sourceList);
+            hasAnyMeta = true;
+          }
+        }
+
+        if (hasAnyMeta) {
+          turn.metaFooter.classList.remove("hidden");
+        }
+        scrollTranscriptToBottom();
+      }
+
+      function setTurnError(turn, detail) {
+        turn.feedbackSlot.replaceChildren();
+        const errBox = document.createElement("div");
+        errBox.className = "turn-error";
+        errBox.setAttribute("role", "alert");
+        errBox.textContent = detail;
+        turn.feedbackSlot.appendChild(errBox);
+        scrollTranscriptToBottom();
+      }
+
+      function setTurnNote(turn, message) {
+        turn.feedbackSlot.replaceChildren();
+        const note = document.createElement("div");
+        note.className = "turn-note";
+        note.textContent = message;
+        turn.feedbackSlot.appendChild(note);
+        scrollTranscriptToBottom();
+      }
+
+      function syncContextDisplay() {
+        el.activeCustomerDisplay.textContent = state.customerId;
+        el.activeThreadDisplay.textContent = state.threadId;
+        el.customerInput.value = state.customerId;
+        el.threadInput.value = state.threadId;
+        el.customerPreset.value = SEEDED_CUSTOMERS.has(state.customerId)
+          ? state.customerId
+          : "__custom__";
+      }
+
+      function setStreamingUiState(streaming) {
+        state.isStreaming = streaming;
+        el.sendBtn.disabled = streaming;
+        el.stopBtn.disabled = !streaming;
+        el.customerPreset.disabled = streaming;
+        el.customerInput.disabled = streaming;
+        el.threadInput.disabled = streaming;
+        el.newThreadBtn.disabled = streaming;
+        el.loadHistoryBtn.disabled = streaming;
+        el.streamIndicator.classList.toggle("hidden", !streaming);
+
+        const scenarioButtons = el.scenarioList.querySelectorAll("button");
+        for (const button of scenarioButtons) {
+          button.disabled = streaming;
+        }
+      }
+
+      function bumpTranscriptGeneration() {
+        state.transcriptGeneration += 1;
+        if (state.historyAbortController) {
+          state.historyAbortController.abort();
+          state.historyAbortController = null;
+        }
+        return state.transcriptGeneration;
+      }
+
+      function switchCustomer(nextCustomerId) {
+        if (state.isStreaming) {
+          return false;
+        }
+        const trimmed = String(nextCustomerId || "").trim();
+        const validationError = validateCustomerId(trimmed);
+        if (validationError) {
+          showBanner(validationError, "error");
+          el.customerInput.value = state.customerId;
+          return false;
+        }
+
+        bumpTranscriptGeneration();
+        state.customerId = trimmed;
+        state.threadId = generateThreadId(trimmed);
+        syncContextDisplay();
+        clearBanner();
+        renderEmptyTranscript();
+        loadTickets();
+        return true;
+      }
+
+      function startNewThread() {
+        if (state.isStreaming) {
+          return;
+        }
+        bumpTranscriptGeneration();
+        state.threadId = generateThreadId(state.customerId);
+        syncContextDisplay();
+        clearBanner();
+        renderEmptyTranscript();
+        el.messageInput.focus();
+      }
+
+      async function checkHealth() {
+        el.healthPill.classList.remove("is-healthy", "is-degraded", "is-offline");
+        el.healthLabel.textContent = "Checking API...";
+
+        try {
+          const response = await fetch(ENDPOINTS.health, {
+            method: "GET",
+            headers: { Accept: "application/json" },
+          });
+
+          let payload = null;
+          try {
+            payload = await response.json();
+          } catch (_err) {
+            payload = null;
+          }
+
+          if (response.ok && payload && payload.status === "ok") {
+            el.healthPill.classList.add("is-healthy");
+            const dbStatus = typeof payload.db === "string" ? payload.db : "connected";
+            el.healthLabel.textContent = "API Healthy · DB " + dbStatus;
+            return;
+          }
+
+          if (payload && typeof payload.status === "string") {
+            el.healthPill.classList.add("is-degraded");
+            const dbStatus = typeof payload.db === "string" ? payload.db : "disconnected";
+            el.healthLabel.textContent = "API Degraded · DB " + dbStatus;
+            return;
+          }
+
+          el.healthPill.classList.add("is-offline");
+          el.healthLabel.textContent = "API Offline (HTTP " + response.status + ")";
+        } catch (_err) {
+          el.healthPill.classList.add("is-offline");
+          el.healthLabel.textContent = "API Offline";
+        }
+      }
+
+      function formatTicketTimestamp(isoString) {
+        if (typeof isoString !== "string" || !isoString.trim()) {
+          return "";
+        }
+        const parsed = new Date(isoString);
+        if (Number.isNaN(parsed.getTime())) {
+          return isoString;
+        }
+        return parsed.toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      function renderTickets(tickets) {
+        el.ticketsList.replaceChildren();
+
+        if (!Array.isArray(tickets) || tickets.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "tickets-empty";
+          empty.textContent = "No support tickets yet for " + state.customerId + ".";
+          el.ticketsList.appendChild(empty);
+          return;
+        }
+
+        for (const ticket of tickets) {
+          if (!ticket || typeof ticket !== "object") {
+            continue;
+          }
+          const card = document.createElement("article");
+          card.className = "ticket-card";
+
+          const top = document.createElement("div");
+          top.className = "ticket-card-top";
+
+          const codePill = document.createElement("span");
+          codePill.className = "ticket-code-pill";
+          codePill.textContent =
+            typeof ticket.ticket_code === "string" ? ticket.ticket_code : "TICKET";
+          top.appendChild(codePill);
+
+          const metaRow = document.createElement("div");
+          metaRow.className = "ticket-meta-row";
+
+          if (typeof ticket.category === "string" && ticket.category.trim()) {
+            const catPill = document.createElement("span");
+            catPill.className = "mini-pill";
+            catPill.textContent = ticket.category.trim();
+            metaRow.appendChild(catPill);
+          }
+
+          if (typeof ticket.status === "string" && ticket.status.trim()) {
+            const statusText = ticket.status.trim();
+            const statusPill = document.createElement("span");
+            statusPill.className = "mini-pill status-" + statusText.replace(/[^a-z_]/gi, "");
+            statusPill.textContent = statusText;
+            metaRow.appendChild(statusPill);
+          }
+
+          top.appendChild(metaRow);
+          card.appendChild(top);
+
+          if (typeof ticket.order_number === "string" && ticket.order_number.trim()) {
+            const orderEl = document.createElement("div");
+            orderEl.className = "ticket-order";
+            orderEl.textContent = "Order: " + ticket.order_number.trim();
+            card.appendChild(orderEl);
+          }
+
+          if (typeof ticket.summary === "string" && ticket.summary.trim()) {
+            const summaryEl = document.createElement("p");
+            summaryEl.className = "ticket-summary";
+            summaryEl.textContent = ticket.summary.trim();
+            card.appendChild(summaryEl);
+          }
+
+          const formattedTime = formatTicketTimestamp(ticket.created_at);
+          if (formattedTime) {
+            const timeEl = document.createElement("div");
+            timeEl.className = "ticket-time";
+            timeEl.textContent = formattedTime;
+            card.appendChild(timeEl);
+          }
+
+          el.ticketsList.appendChild(card);
+        }
+      }
+
+      function renderTicketsLoading(customerId) {
+        el.ticketsList.replaceChildren();
+        const loading = document.createElement("p");
+        loading.className = "tickets-empty";
+        loading.textContent = "Loading tickets for " + customerId + "...";
+        el.ticketsList.appendChild(loading);
+      }
+
+      async function loadTickets() {
+        const requestedCustomer = state.customerId;
+        state.ticketsRequestId += 1;
+        const requestId = state.ticketsRequestId;
+
+        if (state.ticketsAbortController) {
+          state.ticketsAbortController.abort();
+        }
+        const ticketsController = new AbortController();
+        state.ticketsAbortController = ticketsController;
+
+        renderTicketsLoading(requestedCustomer);
+
+        const url =
+          ENDPOINTS.tickets +
+          "?customer_id=" +
+          encodeURIComponent(requestedCustomer) +
+          "&limit=10";
+
+        try {
+          const response = await fetch(url, {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            signal: ticketsController.signal,
+          });
+
+          let payload = null;
+          try {
+            payload = await response.json();
+          } catch (_err) {
+            payload = null;
+          }
+
+          if (
+            requestId !== state.ticketsRequestId ||
+            state.customerId !== requestedCustomer
+          ) {
+            return;
+          }
+
+          if (!response.ok) {
+            el.ticketsList.replaceChildren();
+            const errMsg = document.createElement("p");
+            errMsg.className = "tickets-empty";
+            errMsg.textContent = extractErrorDetail(
+              payload,
+              "Unable to load tickets (HTTP " + response.status + ")."
+            );
+            el.ticketsList.appendChild(errMsg);
+            return;
+          }
+
+          renderTickets(payload);
+        } catch (err) {
+          if (
+            requestId !== state.ticketsRequestId ||
+            state.customerId !== requestedCustomer ||
+            (err && err.name === "AbortError")
+          ) {
+            return;
+          }
+          el.ticketsList.replaceChildren();
+          const errMsg = document.createElement("p");
+          errMsg.className = "tickets-empty";
+          errMsg.textContent = "Unable to reach tickets API.";
+          el.ticketsList.appendChild(errMsg);
+        } finally {
+          if (state.ticketsAbortController === ticketsController) {
+            state.ticketsAbortController = null;
+          }
+        }
+      }
+
+      async function loadThreadHistory() {
+        if (state.isStreaming) {
+          return;
+        }
+
+        const candidateThreadId = el.threadInput.value.trim();
+        const threadError = validateThreadId(candidateThreadId);
+        if (threadError) {
+          showBanner(threadError, "error");
+          return;
+        }
+
+        const generation = bumpTranscriptGeneration();
+        const historyController = new AbortController();
+        state.historyAbortController = historyController;
+        clearBanner();
+
+        try {
+          const response = await fetch(ENDPOINTS.threadHistory(candidateThreadId), {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            signal: historyController.signal,
+          });
+
+          if (generation !== state.transcriptGeneration || state.isStreaming) {
+            return;
+          }
+
+          let payload = null;
+          try {
+            payload = await response.json();
+          } catch (_err) {
+            payload = null;
+          }
+
+          if (generation !== state.transcriptGeneration || state.isStreaming) {
+            return;
+          }
+
+          if (!response.ok) {
+            showBanner(
+              extractErrorDetail(
+                payload,
+                "Failed to load thread history (HTTP " + response.status + ")."
+              ),
+              "error"
+            );
+            return;
+          }
+
+          state.threadId = candidateThreadId;
+          syncContextDisplay();
+
+          if (!Array.isArray(payload) || payload.length === 0) {
+            renderEmptyTranscript();
+            showBanner(
+              'No persisted conversation history found for thread "' + candidateThreadId + '" yet.',
+              "info"
+            );
+            return;
+          }
+
+          el.transcript.replaceChildren();
+          state.hasMessages = true;
+
+          for (const entry of payload) {
+            if (!entry || typeof entry !== "object") {
+              continue;
+            }
+            const role = entry.role;
+            const content = typeof entry.content === "string" ? entry.content : "";
+            if (!content) {
+              continue;
+            }
+            if (role === "user") {
+              appendUserMessage(content);
+            } else if (role === "assistant") {
+              const turn = createAssistantTurn(false);
+              turn.answerText = content;
+              renderAnswerWithCitations(turn.body, content);
+            }
+          }
+
+          scrollTranscriptToBottom();
+          showBanner(
+            'Loaded ' + payload.length + ' message(s) for thread "' + candidateThreadId + '".',
+            "info"
+          );
+        } catch (err) {
+          if (
+            generation !== state.transcriptGeneration ||
+            state.isStreaming ||
+            (err && err.name === "AbortError")
+          ) {
+            return;
+          }
+          showBanner("Network error while loading conversation history.", "error");
+        } finally {
+          if (state.historyAbortController === historyController) {
+            state.historyAbortController = null;
+          }
+        }
+      }
+
+      function parseSseFrame(rawFrame) {
+        const lines = rawFrame.split("\n");
+        let eventName = "message";
+        const dataLines = [];
+
+        for (const line of lines) {
+          if (!line || line.startsWith(":")) {
+            continue;
+          }
+          const colonIdx = line.indexOf(":");
+          const field = colonIdx === -1 ? line : line.slice(0, colonIdx);
+          let value = colonIdx === -1 ? "" : line.slice(colonIdx + 1);
+          if (value.startsWith(" ")) {
+            value = value.slice(1);
+          }
+
+          if (field === "event") {
+            eventName = value.trim() || "message";
+          } else if (field === "data") {
+            dataLines.push(value);
+          }
+        }
+
+        if (dataLines.length === 0) {
+          return null;
+        }
+
+        return {
+          event: eventName,
+          data: dataLines.join("\n"),
+        };
+      }
+
+      function handleSseEvent(eventName, rawData, turn) {
+        let payload = null;
+        try {
+          payload = JSON.parse(rawData);
+        } catch (_err) {
+          return;
+        }
+
+        if (!payload || typeof payload !== "object") {
+          return;
+        }
+
+        switch (eventName) {
+          case "token": {
+            if (typeof payload.content === "string") {
+              turn.answerText += payload.content;
+              renderAnswerWithCitations(turn.body, turn.answerText);
+              scrollTranscriptToBottom();
+            }
+            break;
+          }
+          case "replace": {
+            if (typeof payload.content === "string") {
+              turn.answerText = payload.content;
+              renderAnswerWithCitations(turn.body, turn.answerText);
+              scrollTranscriptToBottom();
+            }
+            break;
+          }
+          case "meta": {
+            renderTurnMeta(turn, payload);
+            if (typeof payload.ticket_code === "string" && payload.ticket_code.trim()) {
+              loadTickets();
+            }
+            break;
+          }
+          case "done": {
+            turn.body.classList.remove("is-streaming");
+            break;
+          }
+          case "error": {
+            turn.body.classList.remove("is-streaming");
+            const detail =
+              typeof payload.detail === "string" && payload.detail.trim()
+                ? payload.detail.trim()
+                : "An error occurred while generating the response.";
+            setTurnError(turn, detail);
+            break;
+          }
+          default:
+            break;
+        }
+      }
+
+      async function sendMessage(rawText) {
+        if (state.isStreaming) {
+          return;
+        }
+
+        const message = String(rawText || "").trim();
+        if (!message) {
+          return;
+        }
+
+        const candidateCustomerId = el.customerInput.value.trim();
+        const customerError = validateCustomerId(candidateCustomerId);
+        if (customerError) {
+          showBanner(customerError, "error");
+          return;
+        }
+
+        const candidateThreadId = el.threadInput.value.trim();
+        const threadError = validateThreadId(candidateThreadId);
+        if (threadError) {
+          showBanner(threadError, "error");
+          return;
+        }
+
+        bumpTranscriptGeneration();
+
+        const customerChanged = candidateCustomerId !== state.customerId;
+        const threadChanged = candidateThreadId !== state.threadId;
+
+        if (customerChanged) {
+          state.customerId = candidateCustomerId;
+          loadTickets();
+        }
+        if (threadChanged) {
+          state.threadId = candidateThreadId;
+        }
+        if (customerChanged || threadChanged) {
+          renderEmptyTranscript();
+        }
+        syncContextDisplay();
+        clearBanner();
+
+        el.messageInput.value = "";
+        appendUserMessage(message);
+        const turn = createAssistantTurn(true);
+
+        const controller = new AbortController();
+        state.abortController = controller;
+        setStreamingUiState(true);
+
+        try {
+          const response = await fetch(ENDPOINTS.chatStream, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "text/event-stream",
+            },
+            body: JSON.stringify({
+              message: message,
+              thread_id: state.threadId,
+              customer_id: state.customerId,
+            }),
+            signal: controller.signal,
+          });
+
+          if (!response.ok) {
+            let errPayload = null;
+            try {
+              errPayload = await response.json();
+            } catch (_err) {
+              errPayload = null;
+            }
+            const detail = extractErrorDetail(
+              errPayload,
+              "Request failed with HTTP " + response.status + "."
+            );
+            turn.body.classList.remove("is-streaming");
+            setTurnError(turn, detail);
+            showBanner(detail, "error");
+            return;
+          }
+
+          if (!response.body || typeof response.body.getReader !== "function") {
+            const fullText = await response.text();
+            const normalizedFull = fullText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+            for (const rawFrame of normalizedFull.split("\n\n")) {
+              if (!rawFrame.trim()) {
+                continue;
+              }
+              const parsed = parseSseFrame(rawFrame);
+              if (parsed) {
+                handleSseEvent(parsed.event, parsed.data, turn);
+              }
+            }
+            return;
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+          let buffer = "";
+
+          while (true) {
+            const readResult = await reader.read();
+            if (readResult.done) {
+              break;
+            }
+
+            buffer += decoder.decode(readResult.value, { stream: true });
+            buffer = buffer.replace(/\r\n/g, "\n");
+
+            let boundaryIdx = buffer.indexOf("\n\n");
+            while (boundaryIdx !== -1) {
+              const rawFrame = buffer.slice(0, boundaryIdx);
+              buffer = buffer.slice(boundaryIdx + 2);
+
+              if (rawFrame.trim()) {
+                const parsed = parseSseFrame(rawFrame);
+                if (parsed) {
+                  handleSseEvent(parsed.event, parsed.data, turn);
+                }
+              }
+
+              boundaryIdx = buffer.indexOf("\n\n");
+            }
+          }
+
+          buffer += decoder.decode();
+          buffer = buffer.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+
+          if (buffer.trim()) {
+            for (const rawFrame of buffer.split("\n\n")) {
+              if (!rawFrame.trim()) {
+                continue;
+              }
+              const parsed = parseSseFrame(rawFrame);
+              if (parsed) {
+                handleSseEvent(parsed.event, parsed.data, turn);
+              }
+            }
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            setTurnNote(
+              turn,
+              turn.answerText ? "Stream stopped by user." : "Generation stopped by user."
+            );
+          } else {
+            const detail = "Connection interrupted while streaming response.";
+            setTurnError(turn, detail);
+            showBanner(detail, "error");
+          }
+        } finally {
+          turn.body.classList.remove("is-streaming");
+          state.abortController = null;
+          setStreamingUiState(false);
+          el.messageInput.focus();
+        }
+      }
+
+      function renderScenarios() {
+        el.scenarioList.replaceChildren();
+        for (const scenario of DEMO_SCENARIOS) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "scenario-btn";
+
+          const title = document.createElement("span");
+          title.className = "scenario-title";
+          title.textContent = scenario.title;
+
+          const prompt = document.createElement("span");
+          prompt.className = "scenario-prompt";
+          prompt.textContent = scenario.prompt;
+
+          btn.appendChild(title);
+          btn.appendChild(prompt);
+
+          btn.addEventListener("click", function () {
+            if (state.isStreaming) {
+              return;
+            }
+            if (state.customerId !== scenario.customerId) {
+              switchCustomer(scenario.customerId);
+            }
+            el.messageInput.value = scenario.prompt;
+            sendMessage(scenario.prompt);
+          });
+
+          el.scenarioList.appendChild(btn);
+        }
+      }
+
+      function bindEvents() {
+        el.healthPill.addEventListener("click", checkHealth);
+
+        el.customerPreset.addEventListener("change", function () {
+          if (state.isStreaming) {
+            return;
+          }
+          const selected = el.customerPreset.value;
+          if (selected === "__custom__") {
+            el.customerInput.focus();
+            el.customerInput.select();
+            return;
+          }
+          if (selected !== state.customerId) {
+            switchCustomer(selected);
+          }
+        });
+
+        el.customerInput.addEventListener("change", function () {
+          if (state.isStreaming) {
+            return;
+          }
+          const nextValue = el.customerInput.value.trim();
+          if (nextValue && nextValue !== state.customerId) {
+            switchCustomer(nextValue);
+          } else if (!nextValue) {
+            el.customerInput.value = state.customerId;
+          }
+        });
+
+        el.threadInput.addEventListener("change", function () {
+          if (state.isStreaming) {
+            return;
+          }
+          const nextThread = el.threadInput.value.trim();
+          const err = validateThreadId(nextThread);
+          if (err) {
+            showBanner(err, "error");
+            return;
+          }
+          const threadChanged = nextThread !== state.threadId;
+          bumpTranscriptGeneration();
+          state.threadId = nextThread;
+          syncContextDisplay();
+          clearBanner();
+          if (threadChanged) {
+            renderEmptyTranscript();
+          }
+        });
+
+        el.newThreadBtn.addEventListener("click", startNewThread);
+        el.loadHistoryBtn.addEventListener("click", loadThreadHistory);
+        el.refreshTicketsBtn.addEventListener("click", loadTickets);
+
+        el.stopBtn.addEventListener("click", function () {
+          if (state.abortController) {
+            state.abortController.abort();
+          }
+        });
+
+        el.composerForm.addEventListener("submit", function (event) {
+          event.preventDefault();
+          sendMessage(el.messageInput.value);
+        });
+
+        el.messageInput.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+            event.preventDefault();
+            sendMessage(el.messageInput.value);
+          }
+        });
+      }
+
+      function init() {
+        state.threadId = generateThreadId(state.customerId);
+        syncContextDisplay();
+        renderScenarios();
+        renderEmptyTranscript();
+        bindEvents();
+        checkHealth();
+        loadTickets();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

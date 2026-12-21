@@ -17,6 +17,7 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY data/knowledge_base ./data/knowledge_base
 COPY scripts ./scripts
+COPY static ./static
 
 RUN groupadd --system appuser \
     && useradd --system --gid appuser --create-home appuser \
