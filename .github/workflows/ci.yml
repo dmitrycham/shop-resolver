@@ -17,9 +17,10 @@ jobs:
   check:
     name: Lint, Typecheck & Test
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
 
       - name: Set up uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -27,7 +28,7 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
-        run: uv sync --frozen
+        run: uv sync --locked
 
       - name: Ruff lint
         run: uv run --frozen ruff check .
@@ -36,7 +37,28 @@ jobs:
         run: uv run --frozen ruff format --check .
 
       - name: Mypy typecheck
-        run: uv run --frozen mypy app
+        run: uv run --frozen mypy app scripts
 
       - name: Pytest
         run: uv run --frozen pytest
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Scan for secrets
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
