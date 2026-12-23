@@ -162,7 +162,7 @@ By default, `docker-compose.yml` exposes PostgreSQL on `127.0.0.1:5434` (configu
 - **Local Ollama notes**:
   - From inside the Docker `app` container, reach Ollama on the host with `OPENAI_BASE_URL=http://host.docker.internal:11434/v1` (or `http://localhost:11434/v1` when running locally with `uv`).
   - For security, `Settings` allows cleartext `http://` only for `localhost`, loopback IPs, and `host.docker.internal`, and requires `OPENAI_API_KEY` to remain blank when using `http://`. Remote custom endpoints must use `https://`.
-  - Set `OPENAI_CHAT_MODEL` and `OPENAI_EMBEDDING_MODEL` to your pulled Ollama models, set `EMBEDDING_DIM` to the embedding model's vector dimension, and optionally set `OPENAI_EMBEDDING_SEND_DIMENSIONS=false` if your Ollama endpoint does not accept the `dimensions` parameter.
+  - Set `OPENAI_CHAT_MODEL` and `OPENAI_EMBEDDING_MODEL` to your pulled Ollama models, set `EMBEDDING_DIM` to the embedding model's vector dimension, optionally set `OPENAI_REASONING_EFFORT=none` to disable thinking mode on reasoning models (such as `qwen3.5:4b`), and optionally set `OPENAI_EMBEDDING_SEND_DIMENSIONS=false` if your Ollama endpoint does not accept the `dimensions` parameter.
 
 ## Configuration Reference (`.env.example`)
 
@@ -177,6 +177,7 @@ All runtime settings are loaded through `app.core.config.settings` from environm
 | `OPENAI_API_KEY` | `your-openai-api-key` | OpenAI (or authenticated HTTPS OpenAI-compatible) API key. Leave blank for unauthenticated local `http://` Ollama. |
 | `OPENAI_BASE_URL` | *(blank)* | Optional OpenAI-compatible base URL (e.g., `http://localhost:11434/v1` locally or `http://host.docker.internal:11434/v1` from Docker). |
 | `OPENAI_CHAT_MODEL` | `gpt-6-luna` | Chat model identifier used when `LLM_PROVIDER=openai` (or as secondary fallback). |
+| `OPENAI_REASONING_EFFORT` | *(blank = provider default)* | Optional reasoning effort (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`); set `none` to disable thinking mode on local Ollama reasoning models. |
 | `OPENAI_EMBEDDING_MODEL` | `text-embedding-3-small` | Embedding model identifier used when `LLM_PROVIDER=openai`. |
 | `OPENAI_EMBEDDING_SEND_DIMENSIONS` | *(blank = auto)* | Optional boolean (`true` / `false`) controlling whether `dimensions` is sent to OpenAI-compatible embedding endpoints. |
 | `GEMINI_API_KEY` | *(blank)* | Google Gemini API key (e.g., `your-gemini-api-key`). Required when `LLM_PROVIDER=gemini`; also enables automatic cross-provider fallback when `LLM_PROVIDER=openai`. |

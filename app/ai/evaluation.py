@@ -17,7 +17,11 @@ from langchain_core.runnables import Runnable, RunnableConfig, RunnableLambda
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.ai.graph import DEFAULT_GRAPH_RECURSION_LIMIT
-from app.ai.llm import get_chat_model, get_fallback_chat_model
+from app.ai.llm import (
+    get_chat_model,
+    get_fallback_chat_model,
+    with_provider_structured_output,
+)
 from app.ai.middleware import with_model_fallback
 from app.ai.observability import (
     build_langfuse_runnable_config,
@@ -548,10 +552,12 @@ def _build_structured_judge_runnable(
 ) -> Runnable[LanguageModelInput, EvalJudgeScores]:
     parser: Runnable[Any, EvalJudgeScores] = RunnableLambda(_parse_judge_scores)
     primary_chain: Runnable[LanguageModelInput, EvalJudgeScores] = (
-        primary.with_structured_output(EvalJudgeScores) | parser
+        with_provider_structured_output(primary, EvalJudgeScores) | parser
     )
     fallback_chain: Runnable[LanguageModelInput, EvalJudgeScores] | None = (
-        fallback.with_structured_output(EvalJudgeScores) | parser if fallback is not None else None
+        with_provider_structured_output(fallback, EvalJudgeScores) | parser
+        if fallback is not None
+        else None
     )
     return with_model_fallback(
         primary_chain,

@@ -21,7 +21,7 @@ from langchain_core.utils._gateway import _resolve_gateway_config
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from langchain_google_genai._common import GoogleGenerativeAIError, get_user_agent
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from pydantic import Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr
 
 from app.core.config import Settings, _is_allowed_http_host, settings
 
@@ -34,6 +34,7 @@ __all__ = [
     "get_chat_model_with_fallback",
     "get_embeddings_model",
     "get_fallback_chat_model",
+    "with_provider_structured_output",
 ]
 
 _DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
@@ -1360,19 +1361,16 @@ def get_chat_model(
             is_keyless_local_http=api_key is _LOCAL_HTTP_OPENAI_API_KEY,
             provider_api_key=cfg.openai_api_key,
         )
+        chat_kwargs: dict[str, Any] = {
+            "model": cfg.openai_chat_model,
+            "api_key": api_key,
+            "base_url": openai_base_url,
+        }
         if resolved_temperature is not None:
-            chat_model = ChatOpenAI(
-                model=cfg.openai_chat_model,
-                api_key=api_key,
-                base_url=openai_base_url,
-                temperature=resolved_temperature,
-            )
-        else:
-            chat_model = ChatOpenAI(
-                model=cfg.openai_chat_model,
-                api_key=api_key,
-                base_url=openai_base_url,
-            )
+            chat_kwargs["temperature"] = resolved_temperature
+        if cfg.openai_reasoning_effort is not None:
+            chat_kwargs["reasoning_effort"] = cfg.openai_reasoning_effort
+        chat_model = ChatOpenAI(**chat_kwargs)
         _ensure_openai_chat_endpoint_security(
             chat_model,
             expected_base_url=openai_base_url,
@@ -1543,3 +1541,23 @@ def get_embeddings_model(
     )
     _ensure_gemini_developer_api_client(gemini_embeddings, api_key)
     return gemini_embeddings
+
+
+def _uses_custom_openai_endpoint(model: BaseChatModel) -> bool:
+    """Return True when ``model`` is a ChatOpenAI targeting a non-OpenAI base URL (e.g., Ollama)."""
+    if not isinstance(model, ChatOpenAI):
+        return False
+    base_url = getattr(model, "openai_api_base", None)
+    if not isinstance(base_url, str) or not base_url.strip():
+        return False
+    return not _is_canonical_openai_base_url(base_url)
+
+
+def with_provider_structured_output(
+    model: BaseChatModel,
+    schema: type[BaseModel],
+) -> Runnable[LanguageModelInput, Any]:
+    """Attach structured output using ``function_calling`` for custom OpenAI-compatible servers."""
+    if _uses_custom_openai_endpoint(model):
+        return model.with_structured_output(schema, method="function_calling")
+    return model.with_structured_output(schema)
