@@ -560,6 +560,7 @@ function registerElement(tag, id, init = {}) {
   return el;
 }
 
+registerElement("button", "theme-toggle-btn", { className: "theme-toggle" });
 registerElement("button", "health-pill", { className: "health-pill" });
 registerElement("span", "health-label");
 registerElement("select", "customer-preset", { value: "user-42" });
@@ -580,7 +581,24 @@ registerElement("textarea", "message-input", { value: "" });
 registerElement("button", "send-btn");
 registerElement("button", "stop-btn", { disabled: true });
 
+const documentElement = new FakeElement("html");
+documentElement.setAttribute("data-theme", "dark");
+
+const storageMap = new Map();
+const localStorageStub = {
+  getItem(key) {
+    return storageMap.has(String(key)) ? storageMap.get(String(key)) : null;
+  },
+  setItem(key, val) {
+    storageMap.set(String(key), String(val));
+  },
+  removeItem(key) {
+    storageMap.delete(String(key));
+  },
+};
+
 const documentStub = {
+  documentElement,
   getElementById(id) {
     return elementsById[id] || null;
   },
@@ -684,7 +702,7 @@ let fetchHandler = async (url) => {
 
 const sandbox = {
   document: documentStub,
-  window: { crypto: globalThis.crypto },
+  window: { crypto: globalThis.crypto, localStorage: localStorageStub },
   console,
   AbortController,
   TextDecoder,
@@ -703,6 +721,8 @@ sandbox.globalThis = sandbox;
 
 const helpers = {
   elementsById,
+  documentElement,
+  localStorage: localStorageStub,
   fetchCalls,
   setFetchHandler(fn) {
     fetchHandler = fn;
@@ -1513,3 +1533,57 @@ def test_ui_js_health_states_scenario_customer_switch_and_input_validation() -> 
     assert result["scenarioStreamPayload"]["customer_id"] == "user-42"
     assert result["scenarioStreamPayload"]["thread_id"] != result["cust101Thread"]
     assert "return window" in result["scenarioStreamPayload"]["message"].lower()
+
+
+def test_static_index_html_defaults_to_dark_theme_and_defines_light_theme_tokens() -> None:
+    html_text = INDEX_HTML_PATH.read_text(encoding="utf-8")
+    style_text = _extract_style_text(html_text)
+
+    assert '<html lang="en" data-theme="dark">' in html_text
+    assert 'id="theme-toggle-btn"' in html_text
+    assert ':root[data-theme="dark"]' in style_text
+    assert ':root[data-theme="light"]' in style_text
+    assert "color-scheme: dark;" in style_text
+    assert "color-scheme: light;" in style_text
+
+
+def test_ui_theme_toggle_persists_dark_and_light_preference() -> None:
+    result = _run_ui_js_scenario(
+        """
+        helpers.bootUi();
+        await helpers.flushMicrotasks(6);
+
+        const initialTheme = helpers.documentElement.getAttribute("data-theme");
+        const initialLabel = helpers.elementsById["theme-toggle-btn"].textContent;
+
+        helpers.elementsById["theme-toggle-btn"].click();
+        const afterFirstToggle = helpers.documentElement.getAttribute("data-theme");
+        const storedAfterFirst = helpers.localStorage.getItem("shop-resolver-theme");
+        const labelAfterFirst = helpers.elementsById["theme-toggle-btn"].textContent;
+
+        helpers.elementsById["theme-toggle-btn"].click();
+        const afterSecondToggle = helpers.documentElement.getAttribute("data-theme");
+        const storedAfterSecond = helpers.localStorage.getItem("shop-resolver-theme");
+        const labelAfterSecond = helpers.elementsById["theme-toggle-btn"].textContent;
+
+        return {
+          initialTheme,
+          initialLabel,
+          afterFirstToggle,
+          storedAfterFirst,
+          labelAfterFirst,
+          afterSecondToggle,
+          storedAfterSecond,
+          labelAfterSecond,
+        };
+        """
+    )
+
+    assert result["initialTheme"] == "dark"
+    assert result["initialLabel"] == "Light Mode"
+    assert result["afterFirstToggle"] == "light"
+    assert result["storedAfterFirst"] == "light"
+    assert result["labelAfterFirst"] == "Dark Mode"
+    assert result["afterSecondToggle"] == "dark"
+    assert result["storedAfterSecond"] == "dark"
+    assert result["labelAfterSecond"] == "Light Mode"
