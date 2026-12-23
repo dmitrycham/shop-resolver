@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     openai_api_key: str | None = Field(default=None, repr=False)
     openai_base_url: str | None = Field(default=None, repr=False)
     openai_chat_model: str = "gpt-6-luna"
+    openai_reasoning_effort: Literal["none", "minimal", "low", "medium", "high", "xhigh"] | None = (
+        None
+    )
     openai_embedding_model: str = "text-embedding-3-small"
     openai_embedding_send_dimensions: bool | None = None
     gemini_api_key: str | None = Field(default=None, repr=False)
@@ -54,6 +57,14 @@ class Settings(BaseSettings):
     def _normalize_llm_provider(cls, value: object) -> object:
         if isinstance(value, str):
             return value.strip().lower()
+        return value
+
+    @field_validator("openai_reasoning_effort", mode="before")
+    @classmethod
+    def _normalize_openai_reasoning_effort(cls, value: object) -> object:
+        if isinstance(value, str):
+            stripped = value.strip().lower()
+            return None if not stripped else stripped
         return value
 
     @field_validator("openai_embedding_send_dimensions", "llm_temperature", mode="before")

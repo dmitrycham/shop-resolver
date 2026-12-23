@@ -56,6 +56,7 @@ APP_SETTINGS_ENV_VARS = (
     "OPENAI_API_KEY",
     "OPENAI_BASE_URL",
     "OPENAI_CHAT_MODEL",
+    "OPENAI_REASONING_EFFORT",
     "OPENAI_EMBEDDING_MODEL",
     "OPENAI_EMBEDDING_SEND_DIMENSIONS",
     "GEMINI_API_KEY",
@@ -5583,3 +5584,104 @@ def test_openai_endpoint_security_preserves_shared_transports_and_closes_owned_t
     assert rejected_proxied_model.http_client.is_closed is True
     assert rejected_proxied_model.http_async_client.is_closed is True
     assert not llm_mod._PENDING_CLOSE_TASKS
+
+
+def test_with_provider_structured_output_uses_function_calling_for_custom_openai_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from pydantic import BaseModel
+
+    from app.ai.llm import get_chat_model, with_provider_structured_output
+    from app.core.config import Settings
+
+    class _SampleSchema(BaseModel):
+        label: str
+
+    ollama_settings = Settings(
+        llm_provider="openai",
+        openai_api_key=None,
+        openai_base_url="http://localhost:11434/v1",
+        openai_chat_model="qwen3.5:4b",
+    )
+    ollama_model = get_chat_model(app_settings=ollama_settings)
+    recorded_calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
+
+    def _fake_with_structured_output(
+        self: ChatOpenAI,
+        *args: object,
+        **kwargs: object,
+    ) -> object:
+        recorded_calls.append((args, kwargs))
+        return "structured-runnable"
+
+    monkeypatch.setattr(ChatOpenAI, "with_structured_output", _fake_with_structured_output)
+
+    result = with_provider_structured_output(ollama_model, _SampleSchema)
+
+    assert result == "structured-runnable"
+    assert recorded_calls == [((_SampleSchema,), {"method": "function_calling"})]
+
+
+def test_with_provider_structured_output_keeps_default_method_for_canonical_openai(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from pydantic import BaseModel
+
+    from app.ai.llm import get_chat_model, with_provider_structured_output
+    from app.core.config import Settings
+
+    class _SampleSchema(BaseModel):
+        label: str
+
+    openai_settings = Settings(
+        llm_provider="openai",
+        openai_api_key="test-openai-key",
+        openai_base_url=None,
+        openai_chat_model="gpt-6-luna",
+    )
+    openai_model = get_chat_model(app_settings=openai_settings)
+    recorded_calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
+
+    def _fake_with_structured_output(
+        self: ChatOpenAI,
+        *args: object,
+        **kwargs: object,
+    ) -> object:
+        recorded_calls.append((args, kwargs))
+        return "structured-runnable"
+
+    monkeypatch.setattr(ChatOpenAI, "with_structured_output", _fake_with_structured_output)
+
+    result = with_provider_structured_output(openai_model, _SampleSchema)
+
+    assert result == "structured-runnable"
+    assert recorded_calls == [((_SampleSchema,), {})]
+
+
+def test_get_chat_model_passes_openai_reasoning_effort_when_configured() -> None:
+    from app.ai.llm import get_chat_model
+    from app.core.config import Settings
+
+    ollama_settings = Settings(
+        llm_provider="openai",
+        openai_api_key=None,
+        openai_base_url="http://localhost:11434/v1",
+        openai_chat_model="qwen3.5:4b",
+        openai_reasoning_effort="none",
+    )
+    model = get_chat_model(app_settings=ollama_settings)
+
+    assert isinstance(model, ChatOpenAI)
+    assert model.reasoning_effort == "none"
+
+    default_settings = Settings(
+        llm_provider="openai",
+        openai_api_key=None,
+        openai_base_url="http://localhost:11434/v1",
+        openai_chat_model="qwen3.5:4b",
+        openai_reasoning_effort="   ",
+    )
+    default_model = get_chat_model(app_settings=default_settings)
+
+    assert isinstance(default_model, ChatOpenAI)
+    assert default_model.reasoning_effort is None

@@ -23,7 +23,11 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 from pydantic import BaseModel
 
-from app.ai.llm import get_chat_model, get_fallback_chat_model
+from app.ai.llm import (
+    get_chat_model,
+    get_fallback_chat_model,
+    with_provider_structured_output,
+)
 from app.ai.middleware import (
     SummarizationConfig,
     normalize_summarized_count,
@@ -489,10 +493,10 @@ def _build_router_runnable(
 ) -> Runnable[LanguageModelInput, IntentType]:
     parser: Runnable[Any, IntentType] = RunnableLambda(_parse_intent_classification)
     primary_router: Runnable[LanguageModelInput, IntentType] = (
-        primary.with_structured_output(IntentClassification) | parser
+        with_provider_structured_output(primary, IntentClassification) | parser
     )
     fallback_router: Runnable[LanguageModelInput, IntentType] | None = (
-        fallback.with_structured_output(IntentClassification) | parser
+        with_provider_structured_output(fallback, IntentClassification) | parser
         if fallback is not None
         else None
     )

@@ -1,17 +1,67 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Shop Resolver AI — Support Concierge</title>
   <style>
-    :root {
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-app: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-muted: #334155;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --border-hover: #475569;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-border: rgba(96, 165, 250, 0.35);
+      --accent-text: #93c5fd;
+      --focus-ring: rgba(59, 130, 246, 0.28);
+      --success-bg: rgba(16, 185, 129, 0.14);
+      --success-text: #6ee7b7;
+      --success-border: rgba(52, 211, 153, 0.32);
+      --success-dot: #34d399;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-text: #fcd34d;
+      --warn-border: rgba(251, 191, 36, 0.32);
+      --warn-dot: #fbbf24;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-bg-hover: rgba(239, 68, 68, 0.24);
+      --danger-text: #fca5a5;
+      --danger-border: rgba(248, 113, 113, 0.35);
+      --danger-border-hover: rgba(248, 113, 113, 0.55);
+      --danger-dot: #f87171;
+      --purple-bg: rgba(139, 92, 246, 0.16);
+      --purple-text: #c4b5fd;
+      --purple-border: rgba(167, 139, 250, 0.35);
+      --teal-bg: rgba(20, 184, 166, 0.15);
+      --teal-text: #5eead4;
+      --teal-border: rgba(45, 212, 191, 0.35);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
       --bg-app: #f1f5f9;
       --bg-surface: #ffffff;
       --bg-subtle: #f8fafc;
       --bg-muted: #e2e8f0;
       --border: #e2e8f0;
       --border-strong: #cbd5e1;
+      --border-hover: #94a3b8;
       --text-primary: #0f172a;
       --text-secondary: #475569;
       --text-muted: #64748b;
@@ -19,6 +69,8 @@
       --accent-hover: #1d4ed8;
       --accent-soft: #eff6ff;
       --accent-border: #bfdbfe;
+      --accent-text: #1d4ed8;
+      --focus-ring: rgba(37, 99, 235, 0.12);
       --success-bg: #ecfdf5;
       --success-text: #065f46;
       --success-border: #a7f3d0;
@@ -28,8 +80,10 @@
       --warn-border: #fde68a;
       --warn-dot: #f59e0b;
       --danger-bg: #fef2f2;
+      --danger-bg-hover: #fee2e2;
       --danger-text: #991b1b;
       --danger-border: #fecaca;
+      --danger-border-hover: #fca5a5;
       --danger-dot: #ef4444;
       --purple-bg: #f5f3ff;
       --purple-text: #5b21b6;
@@ -39,11 +93,6 @@
       --teal-border: #99f6e4;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
       --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
-      --radius-sm: 6px;
-      --radius-md: 10px;
-      --radius-lg: 14px;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
     *,
@@ -133,6 +182,28 @@
       align-items: center;
       gap: 10px;
       flex-shrink: 0;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      background-color: var(--bg-muted);
+      border-color: var(--border-hover);
+      color: var(--text-primary);
     }
 
     .health-pill {
@@ -273,7 +344,7 @@
     .input:focus,
     .select:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
     .input:disabled,
@@ -308,7 +379,7 @@
 
     .btn:hover:not(:disabled) {
       background-color: var(--bg-app);
-      border-color: #94a3b8;
+      border-color: var(--border-hover);
     }
 
     .btn:disabled {
@@ -334,8 +405,8 @@
     }
 
     .btn-danger:hover:not(:disabled) {
-      background-color: #fee2e2;
-      border-color: #fca5a5;
+      background-color: var(--danger-bg-hover);
+      border-color: var(--danger-border-hover);
     }
 
     .btn-ghost {
@@ -343,7 +414,7 @@
       font-size: 11px;
       border-color: transparent;
       background-color: transparent;
-      color: var(--accent);
+      color: var(--accent-text);
     }
 
     .btn-ghost:hover:not(:disabled) {
@@ -464,7 +535,7 @@
 
     .mini-pill.status-open {
       background-color: var(--accent-soft);
-      color: var(--accent);
+      color: var(--accent-text);
       border-color: var(--accent-border);
     }
 
@@ -577,7 +648,7 @@
     .status-banner.is-info {
       background-color: var(--accent-soft);
       border: 1px solid var(--accent-border);
-      color: #1e40af;
+      color: var(--accent-text);
     }
 
     .status-banner.is-error {
@@ -705,7 +776,7 @@
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 600;
-      color: #1d4ed8;
+      color: var(--accent-text);
       background-color: var(--accent-soft);
       border: 1px solid var(--accent-border);
       vertical-align: baseline;
@@ -763,7 +834,7 @@
     .intent-pill[data-intent="policy_faq"] {
       background-color: var(--accent-soft);
       border-color: var(--accent-border);
-      color: #1d4ed8;
+      color: var(--accent-text);
     }
 
     .intent-pill[data-intent="order_support"] {
@@ -867,7 +938,7 @@
     .composer-textarea:focus {
       background-color: var(--bg-surface);
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
     .composer-hint {
@@ -936,6 +1007,14 @@
         </div>
       </div>
       <div class="topbar-right">
+        <button
+          id="theme-toggle-btn"
+          type="button"
+          class="theme-toggle"
+          data-testid="theme-toggle"
+          aria-pressed="true"
+          title="Switch between dark and light themes"
+        >Light Mode</button>
         <button
           id="health-pill"
           type="button"
@@ -1114,8 +1193,10 @@
 
       const FORBIDDEN_THREAD_CHARS = /[\/\\?#%]/;
       const INLINE_CITATION_PATTERN = /(\[[^\[\]\n]+\.(?:md|pdf)(?:\s*\([^)]+\))?\])/g;
+      const THEME_STORAGE_KEY = "shop-resolver-theme";
 
       const state = {
+        theme: "dark",
         customerId: "user-42",
         threadId: "",
         isStreaming: false,
@@ -1128,6 +1209,7 @@
       };
 
       const el = {
+        themeToggleBtn: document.getElementById("theme-toggle-btn"),
         healthPill: document.getElementById("health-pill"),
         healthLabel: document.getElementById("health-label"),
         customerPreset: document.getElementById("customer-preset"),
@@ -2122,7 +2204,47 @@
         }
       }
 
+      function readStoredTheme() {
+        try {
+          if (window.localStorage && typeof window.localStorage.getItem === "function") {
+            const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+            if (saved === "dark" || saved === "light") {
+              return saved;
+            }
+          }
+        } catch (_err) {
+          // Ignore storage restrictions in private browsing or sandboxed contexts.
+        }
+        return "dark";
+      }
+
+      function applyTheme(theme, persist) {
+        const resolved = theme === "light" ? "light" : "dark";
+        state.theme = resolved;
+        if (document.documentElement && typeof document.documentElement.setAttribute === "function") {
+          document.documentElement.setAttribute("data-theme", resolved);
+        }
+        if (el.themeToggleBtn) {
+          el.themeToggleBtn.textContent = resolved === "dark" ? "Light Mode" : "Dark Mode";
+          el.themeToggleBtn.setAttribute("aria-pressed", resolved === "dark" ? "true" : "false");
+        }
+        if (persist) {
+          try {
+            if (window.localStorage && typeof window.localStorage.setItem === "function") {
+              window.localStorage.setItem(THEME_STORAGE_KEY, resolved);
+            }
+          } catch (_err) {
+            // Ignore storage restrictions.
+          }
+        }
+      }
+
       function bindEvents() {
+        if (el.themeToggleBtn) {
+          el.themeToggleBtn.addEventListener("click", function () {
+            applyTheme(state.theme === "dark" ? "light" : "dark", true);
+          });
+        }
         el.healthPill.addEventListener("click", checkHealth);
 
         el.customerPreset.addEventListener("change", function () {
@@ -2196,6 +2318,7 @@
       }
 
       function init() {
+        applyTheme(readStoredTheme(), false);
         state.threadId = generateThreadId(state.customerId);
         syncContextDisplay();
         renderScenarios();
